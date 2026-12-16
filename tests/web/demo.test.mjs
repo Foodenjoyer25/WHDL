@@ -1,0 +1,96 @@
+#!/usr/bin/env node
+/*
+ * Browser test of examples/minimal in headless Chromium (Playwright): engine loads in a worker, the counter
+ * testbench runs, errors are reported, Stop recovers from a runaway simulation, VHDL-1993 libraries load.
+ *
+ *   node tests/web/demo.test.mjs [dist dir, default _build/dist] [--screenshot out.png]
+ */
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const args = process.argv.slice(2);
+const shot = (i => i >= 0 ? args.splice(i, 2)[1] : null)(args.indexOf('--screenshot'));
+process.argv[3] = args[0] || '_build/dist';  // read by serve.mjs
+const { createServer } = await import(path.join(root, 'examples/serve.mjs'));
+
+const server = createServer().listen(0);
+const url = `http://127.0.0.1:${server.address().port}/examples/minimal/`;
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+const errors = [];
+page.on('pageerror', e => errors.push(e.message));
+let failures = 0;
+
+async function check(name, fn) {
+  try { await fn(); console.log(`ok   ${name}`); } catch (e) { failures++; console.log(`FAIL ${name}\n     ${e.message.split('\n').join('\n     ')}`); }
+}
+const status = () => page.textContent('#status');
+const out = () => page.textContent('#out');
+const waitStatus = (re, timeout = 30000) => page.waitForFunction(r => new RegExp(r).test(document.getElementById('status').textContent), re.source, { timeout });
+
+await page.goto(url);
+
+await check('engine loads in a worker', async () => {
+  await waitStatus(/ready in/);
+  assert.match(await status(), /^nvc \S+ .*ready in \d+ ms\.$/);
+});
+
+await check('counter testbench runs', async () => {
+  await page.click('#run');
+  await waitStatus(/^(Finished|Failed)/);
+  assert.match(await status(), /^Finished \(exit 0\)/);
+  const o = await out();
+  for (let i = 1; i <= 5; i++) assert.ok(o.includes(`count = ${i}`), `missing "count = ${i}" in:\n${o}`);
+  assert.ok(o.includes('done'));
+  assert.ok(!o.includes('\x1b'), 'terminal escape codes in the output');
+  assert.match(o, /at design\.vhd:40/);
+  assert.equal(await page.isVisible('#vcd'), true, 'VCD link not shown');
+});
+
+if (shot) await page.screenshot({ path: shot, fullPage: true });
+
+const counter = await page.inputValue('#src');
+
+await check('analysis errors are reported', async () => {
+  await page.fill('#src', counter.replace('count <= count + 1;', 'count <= count + 1 or rst and clk;'));
+  await page.click('#run');
+  await waitStatus(/^(Finished|Failed)/);
+  assert.match(await status(), /^Failed \(exit 1\)/);
+  assert.match(await out(), /cannot be mixed without parentheses/);
+});
+
+await check('Stop ends a runaway simulation and the engine restarts', async () => {
+  await page.fill('#src', counter.replace('std.env.finish;', 'wait;'));
+  await page.fill('#stop', '1000 sec');
+  await page.click('#run');
+  await page.waitForTimeout(1500);
+  assert.match(await status(), /^Running/);
+  await page.click('#stopBtn');
+  await waitStatus(/ready in/);
+  await page.fill('#stop', '200 ns');
+  await page.fill('#src', counter);
+  await page.click('#run');
+  await waitStatus(/^(Finished|Failed)/);
+  assert.match(await status(), /^Finished \(exit 0\)/);
+});
+
+await check('VHDL-1993 libraries load', async () => {
+  await page.selectOption('#std', '1993');
+  await page.fill('#src', counter.replace('std.env.finish;', 'wait;'));
+  await page.click('#run');
+  await waitStatus(/^(Finished|Failed)/);
+  assert.match(await status(), /^Finished \(exit 0\)/);
+  assert.match(await out(), /count = 5/);
+});
+
+await check('no page errors', async () => assert.deepEqual(errors, []));
+
+await browser.close();
+server.close();
+console.log(failures ? `\n${failures} failed` : '\nall passed');
+process.exit(failures ? 1 : 0);

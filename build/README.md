@@ -7,7 +7,26 @@ build/build.sh                          # output in _build/dist (about 1.5 min w
 
 `build.sh` uses the active emsdk if `emcc` is on `PATH`. Otherwise it installs Emscripten 7.0.5 into `_build/emsdk`.
 It also needs git, node ≥ 22, python3, autoconf, automake, flex, bison, pkg-config, make and curl.
-`NVC_SRC=/other/nvc OUT=/tmp/x build/build.sh` builds another NVC checkout.
+`NVC_SRC=/other/nvc OUT=/tmp/x build/build.sh` builds another NVC checkout. The build tree is configured again
+whenever the compiler or the flags change.
+
+### In Docker
+
+`build/Dockerfile` pins the whole toolchain: Ubuntu 24.04 by digest, the emsdk repository by commit and
+Emscripten 7.0.5, with the Emscripten cache already warmed (system libraries and the zlib port).
+
+```sh
+docker build -t whdl-build build/
+docker run --rm -v "$PWD":/src whdl-build build/build.sh
+```
+
+Behind a TLS-intercepting proxy, give the proxy's CA as a build secret and the proxy as a build argument (`docker
+build --network host --secret id=extra_ca,src=ca.crt --build-arg https_proxy=...`); the CA is not stored in the image.
+`build.sh` itself downloads zstd and libffi, so the same goes for `docker run`: mount the CA at
+`/run/secrets/extra_ca` and run `with-ca build/build.sh`.
+
+The build is reproducible: `-ffile-prefix-map` keeps the checkout path out of the binary, and `build.sh` on the host
+and in the image produce byte-identical `nvc.wasm`, `nvc.mjs` and library packs.
 
 Output in `_build/dist`:
 
@@ -15,18 +34,21 @@ Output in `_build/dist`:
 |---|---|
 | `nvc`, `nvc.wasm` | CLI for Node (`NODERAWFS`): `node nvc -L lib --std=2008 -a x.vhd -e top -r` |
 | `lib/` | standard libraries (`std`, `ieee`, `nvc` for 1993, 2008 and 2019) |
-| `mod/nvc.mjs`, `mod/nvc.wasm` | ES module factory with an in-memory FS, for browsers, workers and Node (see `spike/engine.mjs`) |
+| `mod/nvc.mjs`, `mod/nvc.wasm` | ES module factory with an in-memory FS, for browsers, workers and Node (driven by [`web/engine.mjs`](../web/engine.mjs)) |
 | `mod/libs-{93,08,19}.pack` | the libraries of one standard in one file |
 
 NVC is built single-threaded and interpreter-only (`--disable-llvm --without-system-cc`), so no `SharedArrayBuffer`
-or COOP/COEP headers are needed. `build.sh` applies `patches/nvc-wasm.patch` to the submodule in place; the
-submodule is marked `ignore = dirty`, so the applied patch does not show in `git status`.
+or COOP/COEP headers are needed. `build.sh` applies every `patches/*.patch`, in name order, to the submodule in
+place; the submodule is marked `ignore = dirty`, so the applied patches do not show in `git status`. Both patches
+apply cleanly to a fresh checkout of `2e35844`.
 
-## The patch
+## The patches
+
+### nvc-wasm.patch
 
 `patches/nvc-wasm.patch` is the nvc-wasm patch ([fpgator/nvc-wasm](https://github.com/fpgator/nvc-wasm) `99aec46`,
 written against NVC `9fe33a7`, 1.22-devel), **rebased on NVC `2e35844` (1.24-devel, 2026-12-13)**. It touches 28 files
-(+228 −176) and does five things:
+(+228 −176) and does six things:
 - **No dynamic loading.** It stubs `dlopen`/`dlsym` (internal symbols come from a generated `wasm_symtab.c`), fails
   cleanly when a plugin or foreign library is loaded, and skips the native code generation paths.
 - **Pointers in `jit_scalar_t`.** On wasm32 a pointer is 4 bytes, so storing one in the 8-byte `jit_scalar_t` through
@@ -37,6 +59,11 @@ written against NVC `9fe33a7`, 1.22-devel), **rebased on NVC `2e35844` (1.24-dev
   because wasm traps on mismatched indirect calls.
 - **Memory.** `nvc_memalign` uses `posix_memalign`, `nvc_memprotect` does nothing for read-only pages,
   `__builtin___clear_cache` is skipped, and the signal-based stop-the-world in `thread.c` is disabled.
+- **Object arenas** (new in WHDL, `object.c`). NVC gives each design unit a 16 MB arena and, when the unit is done,
+  unmaps the unused tail. On wasm `nvc_munmap` is `free()`, which must not be given an interior pointer, so the tail
+  was never released: analysing a design with a few hundred units ran out of the 2 GB heap. The patch now shrinks
+  the block in place with dlmalloc's `realloc_in_place`. NEORV32 analysis peaks at 283 MB instead of failing at
+  2.1 GB, without the `-M 4m` workaround the spike needed.
 
 What changed in the rebase (15 of 154 hunks no longer applied):
 
@@ -55,17 +82,26 @@ To rebase again: apply with `git apply --reject`, port the `.rej` hunks, then
 `grep -rn "\.pointer\s*=" src/jit src/rt src/vhpi` must find nothing. Next, check that every `"INTERNAL _x"` function
 in `lib/` has the `(jit_scalar_t *args, tlab_t *tlab)` signature. Then run the tests below.
 
+### vhdl-mixed-logical-ops.patch
+
+VHDL does not let different logical operators share an expression without parentheses (`a or b and c` is
+illegal; `a and b and c` and `(a or b) and c` are fine). NVC accepted it and evaluated left to right, while GHDL
+rejects it. The patch makes `parse.c` report
+`logical operators "or" and "and" cannot be mixed without parentheses`, and adds `test/parse/logical_mix.vhd` with a
+unit test in `test/test_parse.c`. NVC's unit tests pass natively (all 23 suites). It is a parser fix that is not
+specific to wasm, and a candidate for upstream.
+
 ## Tests
 
 `tests/regress/run.mjs` runs NVC's own regression tests on the wasm CLI and on a native NVC built from the same
-commit (`../configure --disable-llvm --disable-lto`), and compares exit status and output. The selection is every
+patched tree (`../configure --disable-llvm --disable-lto`), and compares exit status and output. The selection is every
 test whose flags are only `normal`, `gold`, `fail`, `2008`, `2019` or `stop`:
 
 ```sh
 node tests/regress/run.mjs --nvc-src third_party/nvc --native /path/to/native/nvc --wasm _build/dist --json out.json
 ```
 
-Result for `2e35844` ([results/regress-2e35844.json](../tests/regress/results/regress-2e35844.json)):
+Result for `2e35844` with both patches ([results/regress-2e35844.json](../tests/regress/results/regress-2e35844.json)):
 
 | | |
 |---|---|
@@ -74,9 +110,16 @@ Result for `2e35844` ([results/regress-2e35844.json](../tests/regress/results/re
 | gold files matched (native / wasm) | 182 / 182 |
 | differ | 7, all expected: `stdenv2`–`stdenv6` and `issue1381` call STD.ENV-2019 functions through libffi (not available in wasm); `assert6` prints a pointer value |
 
-The same 7 tests differ on the nvc-wasm build of `9fe33a7`. Also on `2e35844`: the 55 CodeLab cases are identical to
-native NVC (and 54/55 to GHDL, see `spike/REPORT.md`), both in Node and in a Chromium worker, and NEORV32 runs to 160 µs
-with the same messages as native NVC (13.8 s, against 11.6 s native).
+The same 7 tests differ on the nvc-wasm build of `9fe33a7`. Other checks on this build (2026-12-16):
+
+| Check | Result |
+|---|---|
+| 55 CodeLab cases (`spike/compare.js`), Node | **55/55** identical to native NVC, **55/55** to GHDL (`logic_mix` now rejected by both) |
+| same cases in a Chromium worker (`spike/browser-bench.mjs`) | 55/55 VCDs identical to native; warm median 42 ms per case, first case 177 ms |
+| 200 jobs in one process (`spike/leak.mjs`) | RSS flat at 150–205 MB |
+| NEORV32 to 160 µs (`spike/neorv32-bench.sh`), default options | log and CPU traces identical to native; analyse 0.49 s, elaborate 0.53 s, run 12.2 s (native 10.6 s) |
+| `tests/web/engine.test.mjs` (Node) | 7/7 |
+| `tests/web/demo.test.mjs` (Chromium) | 6/6 |
 
 ## Provenance and licence
 

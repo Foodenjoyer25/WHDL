@@ -20,7 +20,6 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 NVC_SRC="$(cd "${NVC_SRC:-$ROOT/third_party/nvc}" && pwd)"
 OUT="$(mkdir -p "${OUT:-$ROOT/_build}" && cd "${OUT:-$ROOT/_build}" && pwd)"
-PATCH="$HERE/patches/nvc-wasm.patch"
 JOBS="${JOBS:-$(nproc)}"
 
 step() { echo "[$1] $2"; }
@@ -36,7 +35,9 @@ else
   step 1 "using $(emcc --version | head -1)"
 fi
 
-# 2. emscripten's zlib port fetches a GitHub archive URL; where that is blocked, seed the port cache from git
+# 2. emscripten's zlib port fetches a GitHub archive URL; where that is blocked, seed the port cache from git.
+# Run emcc once first: its first-run sanity check can clear the cache, which would drop the seeded port.
+emcc --check > /dev/null 2>&1 || true
 PORTS="$(em-config CACHE)/ports"
 if [ ! -f "$PORTS/zlib/.emscripten_url" ]; then
   step 2 "seeding emscripten zlib port from git"
@@ -48,22 +49,31 @@ else
   step 2 "zlib port ready"
 fi
 
-# 3. patch NVC (idempotent)
+# 3. patch NVC (idempotent): every build/patches/*.patch, in name order
 [ -f "$NVC_SRC/configure.ac" ] || { echo "error: no NVC sources in $NVC_SRC (git submodule update --init?)" >&2; exit 1; }
-if git -C "$NVC_SRC" apply --check --reverse "$PATCH" > /dev/null 2>&1; then
-  step 3 "patch already applied to $NVC_SRC"
-else
-  step 3 "applying $(basename "$PATCH") to $NVC_SRC"
-  git -C "$NVC_SRC" apply "$PATCH"
-fi
+for PATCH in "$HERE"/patches/*.patch; do
+  if git -C "$NVC_SRC" apply --check --reverse "$PATCH" > /dev/null 2>&1; then
+    step 3 "$(basename "$PATCH") already applied"
+  else
+    step 3 "applying $(basename "$PATCH")"
+    git -C "$NVC_SRC" apply "$PATCH"
+  fi
+done
 "$HERE/scripts/gen_wasm_symtab.sh" "$NVC_SRC" > /dev/null
 
 # 4. wasm dependencies: real libzstd, stub libffi
 step 4 "dependencies"
 PREFIX="$OUT/deps" WORK="$OUT/deps-src" "$HERE/scripts/build_deps.sh" > "$OUT/deps.log" 2>&1 || { tail "$OUT/deps.log"; exit 1; }
 
-# 5. configure (once)
+# 5. configure, again whenever the compiler or the flags change (a tree configured with another emcc would mix two
+#    Emscripten caches). -ffile-prefix-map keeps checkout paths out of nvc.wasm, so builds are reproducible.
 B="$OUT/nvc"
+CFLAGS_NVC="-O2 -sUSE_ZLIB=1 -ffile-prefix-map=$NVC_SRC=nvc"
+CONFIG_KEY="$(command -v emcc) $(emcc -dumpversion) $CFLAGS_NVC"
+if [ -f "$B/Makefile" ] && [ "$(cat "$B/.whdl-config" 2> /dev/null)" != "$CONFIG_KEY" ]; then
+  step 5 "compiler or flags changed, reconfiguring"
+  rm -rf "$B"
+fi
 if [ ! -f "$B/Makefile" ]; then
   step 5 "configuring NVC for wasm32-emscripten"
   (cd "$NVC_SRC" && autoreconf --force --install -I m4 > /dev/null 2>&1)
@@ -79,9 +89,10 @@ if [ ! -f "$B/Makefile" ]; then
   emconfigure "$NVC_SRC/configure" \
     --disable-llvm --without-system-cc --disable-lto \
     --host=wasm32-unknown-emscripten \
-    CFLAGS="-O2 -sUSE_ZLIB=1" \
+    CFLAGS="$CFLAGS_NVC" \
     LDFLAGS="-sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB -sMAXIMUM_MEMORY=2GB -sSTACK_SIZE=4MB -sNODERAWFS=1 -sEXIT_RUNTIME=1" \
     > "$OUT/configure.log" 2>&1 || { tail -20 "$OUT/configure.log"; exit 1; }
+  echo "$CONFIG_KEY" > "$B/.whdl-config"
 else
   step 5 "already configured"
 fi
@@ -107,7 +118,7 @@ step 7 "linking the ES module variant"
 D="$OUT/deps"
 emcc -O2 -sUSE_ZLIB=1 -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB -sMAXIMUM_MEMORY=2GB -sSTACK_SIZE=4MB \
   -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createNvc -sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -sFORCE_FILESYSTEM=1 \
-  -sENVIRONMENT=web,worker,node -sEXPORTED_RUNTIME_METHODS=callMain,FS \
+  -sENVIRONMENT=web,worker,node -sEXPORTED_RUNTIME_METHODS=callMain,FS,ENV \
   -rdynamic -o "$DIST/mod/nvc.mjs" src/nvc.o lib/libnvc.a lib/libthirdparty.a -L"$D/lib" -lffi -lzstd
 
 # 9. library packs, one per standard

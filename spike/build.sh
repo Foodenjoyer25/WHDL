@@ -49,7 +49,7 @@ cp "$B/bin/nvc" "$B/bin/nvc.wasm" out/ && rm -rf out/lib && cp -r "$B/lib" out/l
 D="$WORK/nvc-wasm/build/wasm-deps"
 (cd "$B" && emcc -O2 -sUSE_ZLIB=1 -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB -sMAXIMUM_MEMORY=2GB -sSTACK_SIZE=4MB \
   -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createNvc -sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -sFORCE_FILESYSTEM=1 \
-  -sENVIRONMENT=web,worker,node -sEXPORTED_RUNTIME_METHODS=callMain,FS \
+  -sENVIRONMENT=web,worker,node -sEXPORTED_RUNTIME_METHODS=callMain,FS,ENV \
   -rdynamic -o "$WORK/out/mod/nvc.mjs" src/nvc.o lib/libnvc.a lib/libthirdparty.a -L"$D/lib" -lffi -lzstd)
 
 # 6. VHDL-2008 standard libraries packed into one file

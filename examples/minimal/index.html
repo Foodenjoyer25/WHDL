@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WHDL — VHDL in the browser</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fafaf9; --fg: #1c1917; --muted: #78716c; --line: #d6d3d1; --accent: #2563eb; --err: #b91c1c; --ok: #15803d; --panel: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1c1917; --fg: #f5f5f4; --muted: #a8a29e; --line: #44403c; --accent: #60a5fa; --err: #f87171; --ok: #4ade80; --panel: #292524; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 40px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.lead { margin: 0 0 18px; color: var(--muted); }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin-bottom: 12px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+  input, select { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+  button { font: inherit; border-radius: 6px; padding: 7px 16px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
+  button.secondary { background: transparent; color: var(--fg); border-color: var(--line); }
+  button:disabled { opacity: .5; cursor: default; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+  textarea, pre { width: 100%; height: 460px; margin: 0; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow: auto; }
+  textarea { resize: vertical; tab-size: 4; }
+  pre { white-space: pre-wrap; }
+  .status { min-height: 1.5em; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .status.err { color: var(--err); }
+  .status.ok { color: var(--ok); }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>WHDL — VHDL in the browser</h1>
+  <p class="lead">NVC compiled to WebAssembly, running in a Web Worker on this page. Nothing is sent to a server.</p>
+
+  <div class="bar">
+    <label>Standard
+      <select id="std"><option>1993</option><option selected>2008</option><option>2019</option></select>
+    </label>
+    <label>Top entity <input id="top" value="counter_tb" size="14" spellcheck="false"></label>
+    <label>Stop time <input id="stop" value="200 ns" size="8" spellcheck="false"></label>
+    <button id="run" disabled>Run</button>
+    <button id="stopBtn" class="secondary" disabled>Stop</button>
+    <a id="vcd" hidden download="wave.vcd">Download VCD</a>
+  </div>
+
+  <div class="grid">
+    <textarea id="src" spellcheck="false" aria-label="VHDL source">library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity counter is
+    port (clk, rst : in std_logic;
+          q        : out unsigned(3 downto 0));
+end entity;
+
+architecture rtl of counter is
+    signal count : unsigned(3 downto 0) := (others => '0');
+begin
+    process (clk) begin
+        if rising_edge(clk) then
+            if rst = '1' then
+                count <= (others => '0');
+            else
+                count <= count + 1;
+            end if;
+        end if;
+    end process;
+    q <= count;
+end architecture;
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity counter_tb is
+end entity;
+
+architecture test of counter_tb is
+    signal clk : std_logic := '0';
+    signal rst : std_logic := '1';
+    signal q   : unsigned(3 downto 0);
+begin
+    clk <= not clk after 5 ns;
+    uut : entity work.counter port map (clk, rst, q);
+
+    process begin
+        wait for 12 ns;
+        rst <= '0';
+        for i in 1 to 5 loop
+            wait until rising_edge(clk);
+            wait for 1 ns;
+            report "count = " & integer'image(to_integer(q));
+        end loop;
+        assert q = 5 report "expected 5" severity error;
+        report "done";
+        std.env.finish;
+    end process;
+end architecture;
+</textarea>
+    <pre id="out" aria-live="polite"></pre>
+  </div>
+  <div id="status" class="status">Loading the simulator…</div>
+</main>
+
+<script type="module">
+  const $ = id => document.getElementById(id);
+  const DIST = new URLSearchParams(location.search).get('dist') || '/dist/mod/';
+  let worker, runId = 0, running = null, vcdUrl = null;
+
+  function status(text, cls = '') { $('status').textContent = text; $('status').className = 'status ' + cls; }
+
+  function start() {
+    worker = new Worker(new URL('../../web/worker.mjs', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }) => {
+      if (data.type === 'ready') {
+        status(`${data.version} ready in ${Math.round(data.ms)} ms.`);
+        $('run').disabled = false;
+      } else if (data.type === 'output' && data.id === runId) {
+        $('out').textContent += data.line + '\n';
+      } else if (data.type === 'result' && data.id === runId) {
+        finish();
+        const ok = data.code === 0;
+        status(`${ok ? 'Finished' : 'Failed'} (exit ${data.code}) in ${Math.round(data.ms.total)} ms.`, ok ? 'ok' : 'err');
+        if (data.vcd) {
+          vcdUrl = URL.createObjectURL(new Blob([data.vcd], { type: 'text/plain' }));
+          $('vcd').href = vcdUrl; $('vcd').hidden = false;
+        }
+      } else if (data.type === 'error') {
+        finish();
+        status(data.message, 'err');
+      }
+    };
+    worker.onerror = e => { finish(); status(e.message || 'worker error', 'err'); };
+    worker.postMessage({ type: 'init', base: new URL(DIST, location.href).href });
+  }
+
+  function finish() { running = null; $('run').disabled = false; $('stopBtn').disabled = true; }
+
+  $('run').onclick = () => {
+    $('out').textContent = '';
+    $('vcd').hidden = true;
+    if (vcdUrl) URL.revokeObjectURL(vcdUrl);
+    runId++;
+    running = runId;
+    $('run').disabled = true; $('stopBtn').disabled = false;
+    status('Running…');
+    worker.postMessage({ type: 'run', id: runId, std: $('std').value, top: $('top').value.trim(),
+      stopTime: $('stop').value, files: { 'design.vhd': $('src').value } });
+  };
+
+  $('stopBtn').onclick = () => {
+    worker.terminate();
+    finish();
+    $('run').disabled = true;
+    status('Stopped. Restarting the simulator…');
+    start();
+  };
+
+  start();
+</script>
+</body>
+</html>

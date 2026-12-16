@@ -122,12 +122,23 @@ Original scope:
   testbench finishes in under 1 s warm on a mid-range laptop. **No-go** otherwise: re-plan around the JS-simulator
   extension or the GHDL back end.
 
-### Phase 1: browser build (≈2 weeks) — **in progress**
-Done 2026-12-16: patch rebased on NVC master `2e35844` (1.24-devel), NVC pinned as the `third_party/nvc`
-submodule, `build/build.sh` builds the CLI, the ES module factory (in-memory FS, web/worker/node) and one library
-pack per standard. NVC's regression subset: 995/1002 identical to native, the same 7 expected differences as before
-([build/README.md](build/README.md)). Still to do: smaller or lazily grown arenas, `a or b and c`, a minimal HTML demo,
-a Docker image pinning the toolchain.
+### Phase 1: browser build (≈2 weeks) — **done 2026-12-16**
+- **Build.** NVC master `2e35844` (1.24-devel) is pinned as the `third_party/nvc` submodule. `build/build.sh` applies
+  the rebased nvc-wasm patch and builds the Node CLI, the ES module factory (in-memory FS, web/worker/node) and one
+  library pack per standard. `build/Dockerfile` pins Ubuntu, emsdk and Emscripten 7.0.5; host and Docker builds
+  are byte-identical.
+- **Fixes.** Object arenas are shrunk in place on wasm, so large designs no longer exhaust the 2 GB heap (NEORV32
+  analysis: 283 MB, was a failure at 2.1 GB). `a or b and c` is now rejected, as in GHDL (a separate parser patch
+  with a unit test, an upstream candidate).
+- **Web.** `web/engine.mjs` (fresh instance per job, compiled module reused) and `web/worker.mjs` (init/run/output/
+  result protocol, Stop by terminating the worker), and the demo page `examples/minimal/`.
+- **Checks** ([build/README.md](build/README.md)): NVC's regression subset 995/1002 identical to native (the 7
+  differences are expected); CodeLab's 55 cases identical to native NVC and to GHDL, in Node and in Chromium
+  (warm median 42 ms); NEORV32 traces identical to native; Playwright and Node tests for the demo and the engine.
+
+Left for later phases: STD.ENV-2019 foreign functions (they need libffi, or direct calls instead); a pointer value
+printed by `assert6`; filing the `a or b and c` fix upstream; the licence of this repository (`build/` and every
+`nvc.wasm` are GPL-3.0).
 
 Original scope:
 - `build/`: a reproducible Emscripten build (Docker image pinning emsdk and the NVC commit). Outputs `nvc.mjs`,
