@@ -24,9 +24,14 @@
   textarea { resize: vertical; tab-size: 4; }
   pre { white-space: pre-wrap; }
   .status { min-height: 1.5em; margin-top: 10px; font-size: 13px; color: var(--muted); }
-  .status.err { color: var(--err); }
-  .status.ok { color: var(--ok); }
+  #status.err { color: var(--err); }
+  #status.ok { color: var(--ok); }
   a { color: var(--accent); }
+  #out .error, #out .fatal, #out .failure { color: var(--err); }
+  #out .warning { color: #b45309; }
+  #out a.loc { color: inherit; text-decoration: underline dotted; cursor: pointer; }
+  #out .t { color: var(--muted); }
+  progress { width: 220px; vertical-align: middle; margin-left: 8px; }
 </style>
 </head>
 <body>
@@ -36,7 +41,7 @@
 
   <div class="bar">
     <label>Standard
-      <select id="std"><option>1993</option><option selected>2008</option><option>2019</option></select>
+      <select id="std"><option>1993</option><option>2002</option><option selected>2008</option><option>2019</option></select>
     </label>
     <label>Top entity <input id="top" value="counter_tb" size="14" spellcheck="false"></label>
     <label>Stop time <input id="stop" value="200 ns" size="8" spellcheck="false"></label>
@@ -101,64 +106,103 @@ end architecture;
 </textarea>
     <pre id="out" aria-live="polite"></pre>
   </div>
-  <div id="status" class="status">Loading the simulator…</div>
+  <div class="status"><span id="status">Loading the simulator…</span> <progress id="bar" hidden></progress></div>
 </main>
 
 <script type="module">
+  import { createEngine, isError } from '../../packages/client/src/index.js';
+
   const $ = id => document.getElementById(id);
-  const DIST = new URLSearchParams(location.search).get('dist') || '/dist/mod/';
-  let worker, runId = 0, running = null, vcdUrl = null;
+  // The engine files: packages/engine/dist/ by default, or ?base=/somewhere/ (nvc.mjs, nvc.wasm, libs-*.pack)
+  const base = new URLSearchParams(location.search).get('base') || undefined;
+  let vcdUrl = null;
 
-  function status(text, cls = '') { $('status').textContent = text; $('status').className = 'status ' + cls; }
+  function status(text, cls = '') { $('status').textContent = text; $('status').className = cls; }
 
-  function start() {
-    worker = new Worker(new URL('../../web/worker.mjs', import.meta.url), { type: 'module' });
-    worker.onmessage = ({ data }) => {
-      if (data.type === 'ready') {
-        status(`${data.version} ready in ${Math.round(data.ms)} ms.`);
-        $('run').disabled = false;
-      } else if (data.type === 'output' && data.id === runId) {
-        $('out').textContent += data.line + '\n';
-      } else if (data.type === 'result' && data.id === runId) {
-        finish();
-        const ok = data.code === 0;
-        status(`${ok ? 'Finished' : 'Failed'} (exit ${data.code}) in ${Math.round(data.ms.total)} ms.`, ok ? 'ok' : 'err');
-        if (data.vcd) {
-          vcdUrl = URL.createObjectURL(new Blob([data.vcd], { type: 'text/plain' }));
-          $('vcd').href = vcdUrl; $('vcd').hidden = false;
-        }
-      } else if (data.type === 'error') {
-        finish();
-        status(data.message, 'err');
-      }
-    };
-    worker.onerror = e => { finish(); status(e.message || 'worker error', 'err'); };
-    worker.postMessage({ type: 'init', base: new URL(DIST, location.href).href });
+  const engine = createEngine({
+    worker: () => new Worker(new URL('../../packages/engine/src/worker.js', import.meta.url), { type: 'module' }),
+    base: base && new URL(base, location.href).href,
+    timeoutMs: Infinity,          // the Stop button is the limit here
+    onProgress({ file, loaded, total, cached }) {
+      const bar = $('bar');
+      if (cached || !total) { bar.hidden = true; return; }
+      bar.hidden = loaded >= total;
+      bar.max = total; bar.value = loaded;
+      status(`Downloading ${file}: ${(loaded / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`);
+    }
+  });
+
+  async function boot() {
+    $('run').disabled = true;
+    const info = await engine.ready();
+    status(`${info.version} ready in ${info.ms} ms.`);
+    $('run').disabled = false;
   }
 
-  function finish() { running = null; $('run').disabled = false; $('stopBtn').disabled = true; }
+  // One output line; locations in the editor's file are links that select the line.
+  function print(ev) {
+    const line = document.createElement('div');
+    if (ev.kind === 'stdout' || ev.kind === 'stderr') line.textContent = ev.text;
+    else {
+      line.className = ev.severity;
+      if (ev.kind === 'report') line.append(Object.assign(document.createElement('span'), { className: 't', textContent: `[${ev.time}] ` }));
+      if (ev.file === 'design.vhd') {
+        const a = Object.assign(document.createElement('a'), { className: 'loc', textContent: `line ${ev.line}` });
+        a.onclick = () => selectLine(ev.line);
+        line.append(a, ': ');
+      } else if (ev.file) line.append(`${ev.file}:${ev.line}: `);
+      line.append(`${ev.severity}: ${ev.message}`);
+    }
+    $('out').append(line);
+  }
 
-  $('run').onclick = () => {
+  function selectLine(n) {
+    const src = $('src'), lines = src.value.split('\n');
+    const start = lines.slice(0, n - 1).reduce((a, l) => a + l.length + 1, 0);
+    src.focus();
+    src.setSelectionRange(start, start + lines[n - 1].length);
+  }
+
+  const describe = r => ({
+    finished: [`Finished at ${r.endTime}`, 'ok'],
+    stopped: [`Stopped at ${r.endTime} (stop time reached)`, 'ok'],
+    failure: [`Failed at ${r.endTime}`, 'err'],
+    error: [`Did not run: ${r.diagnostics.filter(isError).length || 1} error(s)`, 'err'],
+    timeout: ['Timed out', 'err'],
+    aborted: ['Stopped by you', 'err']
+  })[r.status];
+
+  $('run').onclick = async () => {
     $('out').textContent = '';
     $('vcd').hidden = true;
     if (vcdUrl) URL.revokeObjectURL(vcdUrl);
-    runId++;
-    running = runId;
     $('run').disabled = true; $('stopBtn').disabled = false;
     status('Running…');
-    worker.postMessage({ type: 'run', id: runId, std: $('std').value, top: $('top').value.trim(),
-      stopTime: $('stop').value, files: { 'design.vhd': $('src').value } });
+    try {
+      const r = await engine.simulate({
+        std: $('std').value, top: $('top').value.trim(), stopTime: $('stop').value.trim() || undefined,
+        files: { 'design.vhd': $('src').value }, onEvent: ev => { if (ev.kind !== 'done' && ev.kind !== 'waves') print(ev); }
+      }).result;
+      const [text, cls] = describe(r);
+      status(`${text} in ${r.ms} ms.`, cls);
+      if (r.waves && r.waves.data.length > 60) {
+        vcdUrl = URL.createObjectURL(new Blob([r.waves.data], { type: 'text/plain' }));
+        $('vcd').href = vcdUrl; $('vcd').hidden = false;
+      }
+    } catch (e) {
+      status(e.message, 'err');
+    } finally {
+      $('run').disabled = false; $('stopBtn').disabled = true;
+    }
   };
 
-  $('stopBtn').onclick = () => {
-    worker.terminate();
-    finish();
-    $('run').disabled = true;
+  $('stopBtn').onclick = async () => {
+    engine.abort();
     status('Stopped. Restarting the simulator…');
-    start();
+    await boot();
   };
 
-  start();
+  boot().catch(e => status(e.message, 'err'));
 </script>
 </body>
 </html>

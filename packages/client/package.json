@@ -1,0 +1,16 @@
+{
+  "name": "@whdl/client",
+  "version": "0.2.0",
+  "description": "Typed client for the WHDL VHDL engine (NVC in WebAssembly): queue, timeouts, abort, diagnostics, VCD",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": { "types": "./src/index.d.ts", "default": "./src/index.js" },
+    "./node": { "types": "./src/node.d.ts", "default": "./src/node.js" },
+    "./vcd": "./src/vcd.js",
+    "./diagnostics": "./src/diagnostics.js"
+  },
+  "types": "./src/index.d.ts",
+  "files": ["src"],
+  "engines": { "node": ">=20" }
+}

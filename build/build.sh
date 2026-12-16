@@ -81,14 +81,16 @@ if [ ! -f "$B/Makefile" ]; then
   D="$OUT/deps"
   # Non-empty PTHREAD_* make AX_PTHREAD accept Emscripten's pthread stubs instead of adding -pthread.
   # The default 64 KB stack is too small for deeply recursive designs; 4 MB is enough.
-  PTHREAD_CFLAGS="-DNVC_WASM_NO_THREADS" PTHREAD_LIBS=" " \
-  zlib_CFLAGS="-sUSE_ZLIB=1" zlib_LIBS="-sUSE_ZLIB=1" \
-  libffi_CFLAGS="-I$D/include" libffi_LIBS="-L$D/lib -lffi" \
-  libzstd_CFLAGS="-I$D/include" libzstd_LIBS="-L$D/lib -lzstd" \
-  ac_cv_func_fpurge=no ac_cv_func_gettid=no ac_cv_func_tcgetwinsize=no \
+  # Everything is passed as an argument, not through the environment: if make later re-runs configure by itself
+  # (config.status --recheck, after autoreconf touched the sources), only arguments are kept.
   emconfigure "$NVC_SRC/configure" \
     --disable-llvm --without-system-cc --disable-lto \
     --host=wasm32-unknown-emscripten \
+    PTHREAD_CFLAGS="-DNVC_WASM_NO_THREADS" PTHREAD_LIBS=" " \
+    zlib_CFLAGS="-sUSE_ZLIB=1" zlib_LIBS="-sUSE_ZLIB=1" \
+    libffi_CFLAGS="-I$D/include" libffi_LIBS="-L$D/lib -lffi" \
+    libzstd_CFLAGS="-I$D/include" libzstd_LIBS="-L$D/lib -lzstd" \
+    ac_cv_func_fpurge=no ac_cv_func_gettid=no ac_cv_func_tcgetwinsize=no \
     CFLAGS="$CFLAGS_NVC" \
     LDFLAGS="-sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB -sMAXIMUM_MEMORY=2GB -sSTACK_SIZE=4MB -sNODERAWFS=1 -sEXIT_RUNTIME=1" \
     > "$OUT/configure.log" 2>&1 || { tail -20 "$OUT/configure.log"; exit 1; }
@@ -101,7 +103,12 @@ fi
 #    so parallel library builds corrupt the work library _index files
 step 6 "building nvc.wasm and the standard libraries"
 cd "$B"
-BUILT_SOURCES=$(make -s -f Makefile -f <(printf 'print-built-sources:\n\t@echo $(BUILT_SOURCES)\n') print-built-sources)
+echo '{ "type": "commonjs" }' > package.json   # bin/nvc builds the libraries: it is CommonJS (see step 7)
+# If autoreconf touched the sources (another build of the same checkout, e.g. in Docker), let make re-run configure
+# now, so that its output does not end up in BUILT_SOURCES below.
+make -s Makefile > "$OUT/recheck.log" 2>&1 || { tail "$OUT/recheck.log"; exit 1; }
+printf 'print-built-sources:\n\t@echo $(BUILT_SOURCES)\n' > "$OUT/print-built-sources.mk"
+BUILT_SOURCES=$(make -s -f Makefile -f "$OUT/print-built-sources.mk" print-built-sources | tail -1)
 # shellcheck disable=SC2086
 emmake make -j"$JOBS" $BUILT_SOURCES bin/nvc > "$OUT/make.log" 2>&1 || { grep -E "error|Error" "$OUT/make.log" | head -30; exit 1; }
 emmake make -j1 >> "$OUT/make.log" 2>&1 || { tail -30 "$OUT/make.log"; exit 1; }
@@ -110,6 +117,8 @@ emmake make -j1 >> "$OUT/make.log" 2>&1 || { tail -30 "$OUT/make.log"; exit 1; }
 DIST="$OUT/dist"
 rm -rf "$DIST" && mkdir -p "$DIST/mod"
 cp bin/nvc bin/nvc.wasm "$DIST/"
+# the CLI is CommonJS without a file extension: say so, whatever package.json is above it (the repository's is ESM)
+echo '{ "type": "commonjs" }' > "$DIST/package.json"
 mkdir -p "$DIST/lib"
 for d in lib/*/; do d=${d%/}; [ -f "$d/_index" ] && cp -r "$d" "$DIST/lib/"; done
 
@@ -126,4 +135,12 @@ node "$HERE/pack-libs.mjs" "$DIST/lib" "$DIST/mod/libs-93.pack" std ieee nvc
 node "$HERE/pack-libs.mjs" "$DIST/lib" "$DIST/mod/libs-08.pack" std.08 ieee.08 nvc.08
 node "$HERE/pack-libs.mjs" "$DIST/lib" "$DIST/mod/libs-19.pack" std.19 ieee.19 nvc.19
 
+# 10. what this build is made of (read by packages/engine/scripts/stage.mjs)
+PATCH_SUMS=$(cd "$HERE/patches" && sha256sum ./*.patch | sed 's#  \./#=#' | paste -sd, -)
+printf '{"nvc":"%s","emscripten":"%s","patches":"%s"}\n' \
+  "$(git -C "$NVC_SRC" rev-parse HEAD)" "$(emcc -dumpversion)" "$PATCH_SUMS" > "$DIST/mod/build.json"
+
 echo "built: $DIST  (NVC $(git -C "$NVC_SRC" rev-parse --short HEAD))"
+
+# 11. the engine package serves these files
+node "$ROOT/packages/engine/scripts/stage.mjs" "$DIST"

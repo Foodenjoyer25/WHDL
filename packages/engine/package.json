@@ -1,0 +1,19 @@
+{
+  "name": "@whdl/engine",
+  "version": "0.2.0",
+  "description": "NVC compiled to WebAssembly, run in a Web Worker or a Node worker thread",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./core": "./src/core.js",
+    "./worker": "./src/worker.js",
+    "./node-worker": "./src/node-worker.js",
+    "./dist/*": "./dist/*"
+  },
+  "files": ["src", "dist", "scripts"],
+  "scripts": {
+    "stage": "node scripts/stage.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

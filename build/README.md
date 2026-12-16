@@ -34,21 +34,33 @@ Output in `_build/dist`:
 |---|---|
 | `nvc`, `nvc.wasm` | CLI for Node (`NODERAWFS`): `node nvc -L lib --std=2008 -a x.vhd -e top -r` |
 | `lib/` | standard libraries (`std`, `ieee`, `nvc` for 1993, 2008 and 2019) |
-| `mod/nvc.mjs`, `mod/nvc.wasm` | ES module factory with an in-memory FS, for browsers, workers and Node (driven by [`web/engine.mjs`](../web/engine.mjs)) |
+| `mod/nvc.mjs`, `mod/nvc.wasm` | ES module factory with an in-memory FS, for browsers, workers and Node (driven by [`packages/engine`](../packages/)) |
 | `mod/libs-{93,08,19}.pack` | the libraries of one standard in one file |
+| `mod/build.json` | the NVC commit, the Emscripten version and the patch checksums |
+
+The last step copies `mod/` to `packages/engine/dist/` and writes its `manifest.json` (sizes, checksums and a build
+id the browser cache is keyed on).
 
 NVC is built single-threaded and interpreter-only (`--disable-llvm --without-system-cc`), so no `SharedArrayBuffer`
 or COOP/COEP headers are needed. `build.sh` applies every `patches/*.patch`, in name order, to the submodule in
-place; the submodule is marked `ignore = dirty`, so the applied patches do not show in `git status`. Both patches
-apply cleanly to a fresh checkout of `2e35844`.
+place; the submodule is marked `ignore = dirty`, so the applied patches do not show in `git status`. All four patches
+apply cleanly to a fresh checkout of `2e35844`; each touches its own files, so each can be regenerated with
+`git -C third_party/nvc diff -- <its files>`. Only `nvc-wasm.patch` is specific to WebAssembly:
+
+| Patch | Files | For |
+|---|---|---|
+| `nvc-wasm.patch` | 29 files, mostly in `src/jit` and `src/rt` | WebAssembly |
+| `vcd-no-signals.patch` | `src/rt/wave.c` | upstream bug: `--format=vcd` on a design without signals |
+| `vhdl-mixed-logical-ops.patch` | `src/parse.c`, `test/test_parse.c`, `test/parse/logical_mix.vhd` | upstream bug: `a or b and c` |
+| `whdl-run-summary.patch` | `src/nvc.c` | embedders: how a run ended |
 
 ## The patches
 
 ### nvc-wasm.patch
 
 `patches/nvc-wasm.patch` is the nvc-wasm patch ([fpgator/nvc-wasm](https://github.com/fpgator/nvc-wasm) `99aec46`,
-written against NVC `9fe33a7`, 1.22-devel), **rebased on NVC `2e35844` (1.24-devel, 2026-12-13)**. It touches 28 files
-(+228 −176) and does six things:
+written against NVC `9fe33a7`, 1.22-devel), **rebased on NVC `2e35844` (1.24-devel, 2026-12-13)**. It touches 29 files
+(+242 −177) and does six things:
 - **No dynamic loading.** It stubs `dlopen`/`dlsym` (internal symbols come from a generated `wasm_symtab.c`), fails
   cleanly when a plugin or foreign library is loaded, and skips the native code generation paths.
 - **Pointers in `jit_scalar_t`.** On wasm32 a pointer is 4 bytes, so storing one in the 8-byte `jit_scalar_t` through
@@ -91,6 +103,20 @@ rejects it. The patch makes `parse.c` report
 unit test in `test/test_parse.c`. NVC's unit tests pass natively (all 23 suites). It is a parser fix that is not
 specific to wasm, and a candidate for upstream.
 
+### vcd-no-signals.patch
+
+NVC writes a VCD by dumping FST to a temporary file and converting it at the end. When the design has no signals
+to dump, the FST file has no variables, cannot be read back, and the run ends with
+`fatal: fstReaderOpen failed for temporary FST file` (native NVC too). The patch writes an empty VCD instead.
+
+### whdl-run-summary.patch
+
+With `NVC_RUN_SUMMARY` set in the environment, `nvc -r` prints one line to stderr when the run ends:
+`#run-summary now=<fs> deltas=<n> next=<fs or none>`, the final simulation time and the next pending event.
+NVC prints nothing at the end of a run otherwise, so a client cannot tell a run that reached its stop time from
+one that ran out of events, nor when it ended. `@whdl/client` sets the variable and parses the line. Without it,
+NVC's output is unchanged.
+
 ## Tests
 
 `tests/regress/run.mjs` runs NVC's own regression tests on the wasm CLI and on a native NVC built from the same
@@ -101,7 +127,7 @@ test whose flags are only `normal`, `gold`, `fail`, `2008`, `2019` or `stop`:
 node tests/regress/run.mjs --nvc-src third_party/nvc --native /path/to/native/nvc --wasm _build/dist --json out.json
 ```
 
-Result for `2e35844` with both patches ([results/regress-2e35844.json](../tests/regress/results/regress-2e35844.json)):
+Result for `2e35844` with all four patches ([results/regress-2e35844.json](../tests/regress/results/regress-2e35844.json)):
 
 | | |
 |---|---|
@@ -110,7 +136,7 @@ Result for `2e35844` with both patches ([results/regress-2e35844.json](../tests/
 | gold files matched (native / wasm) | 182 / 182 |
 | differ | 7, all expected: `stdenv2`–`stdenv6` and `issue1381` call STD.ENV-2019 functions through libffi (not available in wasm); `assert6` prints a pointer value |
 
-The same 7 tests differ on the nvc-wasm build of `9fe33a7`. Other checks on this build (2026-12-16):
+The same 7 tests differ on the nvc-wasm build of `9fe33a7`. Other checks (2026-12-16, before the last two patches, which do not change these designs' output):
 
 | Check | Result |
 |---|---|
@@ -118,8 +144,8 @@ The same 7 tests differ on the nvc-wasm build of `9fe33a7`. Other checks on this
 | same cases in a Chromium worker (`spike/browser-bench.mjs`) | 55/55 VCDs identical to native; warm median 42 ms per case, first case 177 ms |
 | 200 jobs in one process (`spike/leak.mjs`) | RSS flat at 150–205 MB |
 | NEORV32 to 160 µs (`spike/neorv32-bench.sh`), default options | log and CPU traces identical to native; analyse 0.49 s, elaborate 0.53 s, run 12.2 s (native 10.6 s) |
-| `tests/web/engine.test.mjs` (Node) | 7/7 |
-| `tests/web/demo.test.mjs` (Chromium) | 6/6 |
+
+The engine and client have their own tests: see [packages/README.md](../packages/README.md#tests).
 
 ## Provenance and licence
 

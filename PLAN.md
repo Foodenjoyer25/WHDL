@@ -74,32 +74,31 @@ web app (CodeLab, MIT)
 
 ### Engine API (`@whdl/client`)
 
-```ts
-type Std = '1993' | '2002' | '2008' | '2019';
-interface SourceFile { name: string; text: string; library?: string }   // default library: work
-interface Diagnostic { file: string; line: number; col: number; severity: 'note'|'warning'|'error'; message: string }
+Built in phase 2; the full types are in [`packages/client/src/index.d.ts`](packages/client/src/index.d.ts) and an
+overview in [packages/README.md](packages/README.md). In short:
 
+```ts
 interface Engine {
-  ready(): Promise<{ version: string; std: Std[] }>;
-  analyze(files: SourceFile[], opts?: { std?: Std; relaxed?: boolean }): Promise<Diagnostic[]>;
-  elaborate(top: string, opts?: { generics?: Record<string, string>; arch?: string }): Promise<Diagnostic[]>;
-  run(top: string, opts: {
-    stopTime: string;                 // '1 us'
-    waves?: 'vcd' | 'fst' | false;
-    signals?: string[];               // subset to dump; default: top-level signals
-    timeoutMs?: number;
-  }): AsyncIterable<
-      | { kind: 'report'; time: string; severity: string; message: string }
-      | { kind: 'stdout'; text: string }
-      | { kind: 'waves'; format: 'vcd' | 'fst'; data: Uint8Array }
-      | { kind: 'done'; endTime: string; status: 'finished' | 'stopped' | 'failure' | 'timeout' }>;
-  abort(): void;
+  ready(): Promise<{ version: string; build: string | null; standards: Std[]; ms: number }>;
+  analyze(files: SourceFile[] | Record<string, string>, opts?: { std?: Std; relaxed?: boolean }): Promise<StepResult>;
+  elaborate(top: string, opts?: { generics?: Record<string, string | number | boolean>; arch?: string }): Promise<StepResult>;
+  run(top: string, opts?: { stopTime?: string | number; waves?: 'vcd' | 'fst' | false; signals?: string[];
+                            timeoutMs?: number }): AsyncIterable<RunEvent> & { result: Promise<RunResult> };
+  simulate(opts: { files; top; stopTime?; std?; generics?; ... }): same as run   // all three steps in one job
+  abort(): void;  reset(): void;  terminate(): void;
 }
+// StepResult: { ok, diagnostics: Diagnostic[], log, ms }
+// RunEvent: report | diagnostic | stdout | stderr | waves | done
+// RunResult: { status: 'finished' | 'stopped' | 'failure' | 'error' | 'timeout' | 'aborted', endFs, endTime,
+//              reports, diagnostics, stdout, waves: { format, data } | null, ... }
 ```
 
-Diagnostics come from parsing NVC's stderr (`file:line:col`) at first; an NVC message-callback hook is a later
-improvement. The results adapter turns the VCD into the `{ signal: [{t, v}] }` histories that CodeLab's
-`vhdl-wave.js` viewer and `equivalence()` grading already use, so the UI and grading do not change.
+Changes from the first sketch: results are objects (`ok` plus diagnostics) rather than bare lists; `simulate()`
+does a whole job at once; `run()` elaborates by itself when needed; run status adds `error` and `aborted`. Diagnostics
+come from NVC's `--messages=compact` output, and how a run ended from a one-line summary NVC prints on request
+(a small WHDL patch). `toTrace(parseVcd(vcd))` gives the `{ end, signals: [{ name, kind, changes: [[t, v]] }] }`
+traces that CodeLab's `vhdl-wave.js` and `equivalence()` use: on CodeLab's 53 cases that its own simulator runs,
+the traces are identical.
 
 ## 4. Phases
 
@@ -130,8 +129,8 @@ Original scope:
 - **Fixes.** Object arenas are shrunk in place on wasm, so large designs no longer exhaust the 2 GB heap (NEORV32
   analysis: 283 MB, was a failure at 2.1 GB). `a or b and c` is now rejected, as in GHDL (a separate parser patch
   with a unit test, an upstream candidate).
-- **Web.** `web/engine.mjs` (fresh instance per job, compiled module reused) and `web/worker.mjs` (init/run/output/
-  result protocol, Stop by terminating the worker), and the demo page `examples/minimal/`.
+- **Web.** A first engine and worker (fresh instance per job, compiled module reused; Stop by terminating the
+  worker), and the demo page `examples/minimal/`. Phase 2 replaced the engine and worker with `packages/`.
 - **Checks** ([build/README.md](build/README.md)): NVC's regression subset 995/1002 identical to native (the 7
   differences are expected); CodeLab's 55 cases identical to native NVC and to GHDL, in Node and in Chromium
   (warm median 42 ms); NEORV32 traces identical to native; Playwright and Node tests for the demo and the engine.
@@ -147,11 +146,29 @@ Original scope:
   the library build with `-j1` (`flock` is a no-op under Emscripten).
 - A minimal HTML page that analyses, elaborates and runs a counter testbench and prints its reports.
 
-### Phase 2: engine package (≈2 weeks)
-- `packages/engine`: the worker, one instance per job, the job queue, timeouts and abort.
-- `packages/client`: the typed API above, plus a stderr-to-`Diagnostic` parser and a VCD parser.
-- Load the wasm lazily, cache it with the Cache API, and use `WebAssembly.compileStreaming`. Send progress events
-  while it downloads.
+### Phase 2: engine package (≈2 weeks) — **done 2026-12-16**
+- **`packages/engine`** (GPL-3.0): the engine core (each NVC step in a fresh instance, `/work` carried between
+  steps, consecutive steps merged into one invocation), the worker protocol, a browser worker and a Node
+  `worker_threads` worker. `build.sh` stages the wasm and a `manifest.json` (sizes, checksums, build id) into
+  `packages/engine/dist`.
+- **`packages/client`**: the API above, with a job queue, per-job timeouts, `abort()`, an output line limit, the
+  diagnostics parser and the VCD parser / CodeLab trace adapter, plus `@whdl/client/node`. Session libraries are kept
+  in the client, so a timeout or abort loses nothing; the compiled module is handed to the next worker, so a restart
+  takes about 35 ms.
+- **Loading**: lazy (the worker starts on first use or `ready()`), `compileStreaming`, the Cache API keyed by the
+  build id (a second visit downloads nothing; a new build replaces the old cache), progress in uncompressed bytes,
+  and each standard's libraries fetched on first use.
+- **Two more NVC patches**: a run summary line (`NVC_RUN_SUMMARY`), and a fix for VCD output of designs with no
+  signals (an upstream bug: native NVC fails the same way).
+- **Numbers** (Chromium, counter testbench, analyse + elaborate + run in one job): engine ready in 40–70 ms after
+  the download, first job about 145 ms (loads the VHDL-2008 libraries), then about 50 ms per job.
+- **Tests**: parser unit tests, the client against the real engine in Node (statuses, libraries, generics,
+  architectures, timeout, abort, line limit), CodeLab's cases (traces identical to CodeLab's simulator), Chromium
+  tests for caching, progress and timeouts, the demo page, and a TypeScript check of the declarations. NVC's
+  regression subset is unchanged at 995/1002.
+
+Left for later: character values in VCD come out in lower case (NVC writes them so); the licence of
+`@whdl/client`, which contains no NVC code and could be MIT so that CodeLab can bundle it (see Licence above).
 
 ### Phase 3: CodeLab integration (≈1–2 weeks)
 - Engine selection in `editor.js` / `app-lesson.js`: the JS simulator first, then WHDL when the design is

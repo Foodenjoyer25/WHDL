@@ -1,0 +1,25 @@
+{
+  "name": "whdl",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "build/build.sh",
+    "serve": "node examples/serve.mjs",
+    "test": "npm run test:unit && npm run test:node && npm run test:web",
+    "test:unit": "node --test tests/unit/*.test.mjs",
+    "test:node": "node --test tests/node/*.test.mjs",
+    "test:web": "node tests/web/client.test.mjs && node tests/web/demo.test.mjs",
+    "test:types": "tsc -p tests/types",
+    "test:regress": "node tests/regress/run.mjs --nvc-src third_party/nvc --wasm _build/dist"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}

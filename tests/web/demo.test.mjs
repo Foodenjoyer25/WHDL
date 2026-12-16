@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /*
  * Browser test of examples/minimal in headless Chromium (Playwright): engine loads in a worker, the counter
- * testbench runs, errors are reported, Stop recovers from a runaway simulation, VHDL-1993 libraries load.
+ * testbench runs, errors are reported and link to their line, Stop recovers from a runaway simulation, VHDL-1993
+ * libraries load.
  *
- *   node tests/web/demo.test.mjs [dist dir, default _build/dist] [--screenshot out.png]
+ *   node tests/web/demo.test.mjs [--screenshot out.png]          (after build/build.sh)
  */
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -15,7 +16,6 @@ const { chromium } = require('playwright');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
 const shot = (i => i >= 0 ? args.splice(i, 2)[1] : null)(args.indexOf('--screenshot'));
-process.argv[3] = args[0] || '_build/dist';  // read by serve.mjs
 const { createServer } = await import(path.join(root, 'examples/serve.mjs'));
 
 const server = createServer().listen(0);
@@ -37,18 +37,17 @@ await page.goto(url);
 
 await check('engine loads in a worker', async () => {
   await waitStatus(/ready in/);
-  assert.match(await status(), /^nvc \S+ .*ready in \d+ ms\.$/);
+  assert.match(await status(), /^nvc \S+ ready in \d+ ms\.$/);
 });
 
 await check('counter testbench runs', async () => {
   await page.click('#run');
-  await waitStatus(/^(Finished|Failed)/);
-  assert.match(await status(), /^Finished \(exit 0\)/);
+  await waitStatus(/^(Finished|Stopped|Failed|Did not run)/);
+  assert.match(await status(), /^Finished at 56 ns in \d+ ms\.$/);
   const o = await out();
-  for (let i = 1; i <= 5; i++) assert.ok(o.includes(`count = ${i}`), `missing "count = ${i}" in:\n${o}`);
+  for (let i = 1; i <= 5; i++) assert.ok(o.includes(`[${6 + 10 * i} ns] line 46: note: count = ${i}`), `missing count = ${i} in:\n${o}`);
   assert.ok(o.includes('done'));
   assert.ok(!o.includes('\x1b'), 'terminal escape codes in the output');
-  assert.match(o, /at design\.vhd:40/);
   assert.equal(await page.isVisible('#vcd'), true, 'VCD link not shown');
 });
 
@@ -56,12 +55,15 @@ if (shot) await page.screenshot({ path: shot, fullPage: true });
 
 const counter = await page.inputValue('#src');
 
-await check('analysis errors are reported', async () => {
+await check('analysis errors are reported and link to their line', async () => {
   await page.fill('#src', counter.replace('count <= count + 1;', 'count <= count + 1 or rst and clk;'));
   await page.click('#run');
-  await waitStatus(/^(Finished|Failed)/);
-  assert.match(await status(), /^Failed \(exit 1\)/);
-  assert.match(await out(), /cannot be mixed without parentheses/);
+  await waitStatus(/^(Finished|Stopped|Failed|Did not run)/);
+  assert.match(await status(), /^Did not run: 1 error\(s\)/);
+  assert.match(await out(), /line 18: error: logical operators "or" and "and" cannot be mixed without parentheses/);
+  await page.click('#out a.loc');
+  const sel = await page.evaluate(() => { const t = document.getElementById('src'); return t.value.slice(t.selectionStart, t.selectionEnd); });
+  assert.match(sel, /count <= count \+ 1 or rst and clk;/);
 });
 
 await check('Stop ends a runaway simulation and the engine restarts', async () => {
@@ -75,16 +77,16 @@ await check('Stop ends a runaway simulation and the engine restarts', async () =
   await page.fill('#stop', '200 ns');
   await page.fill('#src', counter);
   await page.click('#run');
-  await waitStatus(/^(Finished|Failed)/);
-  assert.match(await status(), /^Finished \(exit 0\)/);
+  await waitStatus(/^(Finished|Stopped|Failed|Did not run)/);
+  assert.match(await status(), /^Finished at 56 ns/);
 });
 
 await check('VHDL-1993 libraries load', async () => {
   await page.selectOption('#std', '1993');
   await page.fill('#src', counter.replace('std.env.finish;', 'wait;'));
   await page.click('#run');
-  await waitStatus(/^(Finished|Failed)/);
-  assert.match(await status(), /^Finished \(exit 0\)/);
+  await waitStatus(/^(Finished|Stopped|Failed|Did not run)/);
+  assert.match(await status(), /^Stopped at 200 ns \(stop time reached\)/);
   assert.match(await out(), /count = 5/);
 });
 
