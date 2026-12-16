@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Copies what an application needs to run WHDL into one directory, for vendoring (e.g. CodeLab's public/vendor/whdl):
+ * Copies what an application needs to run WHDL into one directory, for vendoring (e.g. an app's public/vendor/whdl):
  *
  *   <dest>/engine/dist/   nvc.mjs, nvc.wasm, libs-*.pack, manifest.json      (GPL-3.0-or-later, built by build/build.sh)
  *   <dest>/engine/src/    worker.js, node-worker.js, host.js, core.js, loader.js  (GPL-3.0-or-later)
@@ -12,7 +12,7 @@
  * The layout mirrors packages/, so the relative paths between the files (worker -> ../dist/, client/node ->
  * ../../engine/src/node-worker.js) still hold. The destination is emptied first.
  *
- *   node scripts/export.mjs ../codelab/public/vendor/whdl [--std 1993,2008]
+ *   node scripts/export.mjs ../myapp/public/vendor/whdl [--std 1993,2008]
  */
 import fs from 'node:fs';
 import path from 'node:path';

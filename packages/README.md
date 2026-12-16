@@ -61,7 +61,7 @@ All types are in [`client/src/index.d.ts`](client/src/index.d.ts).
 ## Vendoring into an application
 
 ```sh
-npm run export -- ../codelab/public/vendor/whdl            # all standards
+npm run export -- ../myapp/public/vendor/whdl              # all standards
 npm run export -- dest --std 1993,2008                     # only some library packs
 ```
 
@@ -71,7 +71,6 @@ files still hold, plus a `package.json` (`"type": "module"`, for Node inside a C
 (WHDL commit, NVC commit, patches, build id, licences). The destination is replaced, but only if it is empty or a
 previous export. The server should send `nvc.wasm` as `application/wasm` (compressed: 2.7 MB → 0.8 MB; the
 `.pack` files are already compressed) and allow `'wasm-unsafe-eval'` and `worker-src 'self'` in its CSP.
-CodeLab's integration (`public/js/vhdl-whdl.js`, `lib/vhdl-whdl.js`) is an example of a client on top of it.
 
 ## Protocol (worker side)
 

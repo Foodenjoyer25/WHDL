@@ -170,40 +170,13 @@ Original scope:
 Left for later: character values in VCD come out in lower case (NVC writes them so); the licence of
 `@whdl/client`, which contains no NVC code and could be MIT so that CodeLab can bundle it (see Licence above).
 
-### Phase 3: CodeLab integration (≈1–2 weeks) — **done 2026-12-16**
-- **Vendoring**: `node scripts/export.mjs <codelab>/public/vendor/whdl` copies the engine (wasm, library packs,
-  workers, GPL text) and the client into one directory, with `WHDL.md` naming the WHDL commit, NVC commit, patches
-  and build id. CodeLab serves the wasm gzipped (2.7 MB → 0.8 MB; the packs are already compressed) and its CSP gains
-  `'wasm-unsafe-eval'` and `worker-src 'self'`.
-- **Adapter** (`public/js/vhdl-whdl.js` in CodeLab, MIT, talks to the engine only through the client and its worker):
-  the async interface of CodeLab's simulator (`design`, `simulate`, `equivalence`) on top of WHDL. It reads the
-  entity headers (generics, ports, context clause) without simulating, and a design with ports runs inside a
-  generated testbench that applies `VhdlSim.autoStimulus` events. Port widths that depend on package constants are
-  read from a zero-time probe run. Reports become CodeLab log lines, `fatal` runtime messages become runtime errors,
-  NVC's lower-case names get back the case written in the code, and stop times are rounded up to what NVC's 32-bit
-  `--stop-time` can say.
-- **Grading**: CodeLab's `equivalence` is split into `comparePorts` / `compareRuns`, shared by both engines, and
-  `lib/vhdl-check.js` takes an engine. `lib/vhdl-whdl.js` keeps a pool of Node engines. On the server the JS
-  simulator stays first; WHDL takes over when the JS simulator does not support the code **or rejects it at
-  analysis** (CodeLab's simulator reports `std.textio` as an undeclared type, not as unsupported), and the student
-  keeps the French message when NVC rejects the code too. `VHDL_ENGINE=whdl` sends every check to WHDL;
-  `ENABLE_WHDL=0` turns it off. Same verdict as the JS simulator on all 114 course checks (43 exercises: solution,
-  starter code, `falling_edge` variant); same traces and logs on the 11 runnable conformance cases.
-- **UI**: lessons get a "Simulateur complet" checkbox and the same fallback for free runs. The Labo VHDL editor
-  becomes a multi-file project with a library per file, a simulator choice (automatic / built-in / full), the VHDL
-  standard, errors that open the right file, and VCD download (NVC's VCD, or one written from the built-in
-  simulator's trace).
-- **Offline**: a service worker (network first, cache fallback) keeps visited pages and the engine's modules;
-  `nvc.wasm` and the packs stay in the loader's per-build cache.
-- **Numbers**: server, first WHDL check ≈250 ms (wasm compile included), then ≈50 ms per simulation; browser,
-  first full simulation on a fresh page ≈0.5 s from a local server, offline reload ≈170 ms.
-- **Tests (CodeLab)**: `scripts/vhdl-whdl-test.js` in `npm test` (header reader, generated testbench, multi-file
-  projects, statuses, the course and conformance comparisons, server fallback and `VHDL_ENGINE=whdl`), and
-  `scripts/vhdl-whdl-browser-test.mjs` (Playwright: lesson and Labo VHDL, offline included).
-
-Left for later: the VCD of a design with ports shows the generated testbench (`whdl_tb`, `dut`) as its top scopes;
-NVC's messages stay in English (phase 5); the generated testbench drives enum ports only by position
-(`T'val(n)`), as CodeLab's automatic stimuli do.
+### Phase 3: CodeLab integration (≈1–2 weeks)
+- Engine selection in `editor.js` / `app-lesson.js`: the JS simulator first, then WHDL when the design is
+  `unsupported` or when the user ticks "full simulator".
+- Grading: `equivalence()` runs on histories from either engine. Server-side checks (`lib/vhdl-check.js`) gain
+  `VHDL_ENGINE=whdl`, which loads the same wasm in a Node worker. This replaces the optional native GHDL.
+- Labo VHDL: multi-file projects, a library list, and VCD download.
+- Offline: a service worker caches the engine, so simulation works with no network after the first visit.
 
 ### Phase 4: conformance and CI (ongoing, starts in phase 0)
 - Generalise `vhdl-ghdl-compare.js` into a three-way comparison (JS simulator, WHDL, native GHDL) that runs on every PR.
