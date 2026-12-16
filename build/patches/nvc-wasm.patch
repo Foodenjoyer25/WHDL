@@ -1011,6 +1011,39 @@ index 9c2ae6b..b9db2aa 100644
     JIT_SZ_UNSPEC = 7
  } jit_size_t;
  
+diff --git a/src/object.c b/src/object.c
+index 73becff..2585d5d 100644
+--- a/src/object.c
++++ b/src/object.c
+@@ -64,6 +64,11 @@ typedef struct _object_arena {
+ #define OBJECT_UNMAP_UNUSED 1
+ #endif
+ 
++#ifdef __EMSCRIPTEN__
++// Provided by Emscripten's dlmalloc: resize without moving, or NULL
++extern void *realloc_in_place(void *ptr, size_t size);
++#endif
++
+ #define ITEM_IDENT       (I_IDENT | I_IDENT2)
+ #define ITEM_OBJECT      (I_VALUE | I_SEVERITY | I_MESSAGE | I_TARGET   \
+                           | I_DELAY | I_REJECT | I_REF | I_FILE_MODE    \
+@@ -1266,7 +1271,15 @@ void object_arena_freeze(object_arena_t *arena)
+    nvc_memprotect(arena->base, next_page - arena->base, MEM_RO);
+ 
+    if (next_page < arena->limit) {
+-#if OBJECT_UNMAP_UNUSED
++#if OBJECT_UNMAP_UNUSED && defined __EMSCRIPTEN__
++      // The arena is a single malloc block (see nvc_memalign) so the
++      // unused tail cannot be unmapped: shrink the block in place
++      // instead, which returns the tail to the allocator.  Otherwise
++      // every unit would keep its full default size and large designs
++      // exhaust the wasm address space.
++      if (realloc_in_place(arena->base, next_page - arena->base) != NULL)
++         arena->limit = next_page;
++#elif OBJECT_UNMAP_UNUSED
+       nvc_munmap(next_page, arena->limit - next_page);
+       arena->limit = next_page;
+ #else
 diff --git a/src/object.h b/src/object.h
 index e1e8d27..62c312a 100644
 --- a/src/object.h

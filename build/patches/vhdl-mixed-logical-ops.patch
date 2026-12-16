@@ -1,0 +1,104 @@
+diff --git a/src/parse.c b/src/parse.c
+index ae86860..b0211aa 100644
+--- a/src/parse.c
++++ b/src/parse.c
+@@ -5033,6 +5033,7 @@ static tree_t p_expression_with_head(tree_t head)
+    }
+ 
+    tree_t expr = p_relation(head);
++   int first_op = -1;
+ 
+    for (;;) {
+       const token_t tok = peek();
+@@ -5043,18 +5044,25 @@ static tree_t p_expression_with_head(tree_t head)
+          tree_set_loc(new, CURRENT_LOC);
+          expr = new;
+       }
+-      else if (tok == tNOR || tok == tNAND) {
+-         tree_t new = tree_new(T_FCALL);
+-         tree_set_ident(new, p_logical_operator());
+-         binary_op(new, expr, p_relation);
+-         expr = new;
+-         break;
+-      }
+-      else if (tok == tAND || tok == tOR || tok == tXOR || tok == tXNOR) {
++      else if (tok == tNOR || tok == tNAND || tok == tAND || tok == tOR
++               || tok == tXOR || tok == tXNOR) {
+          tree_t new = tree_new(T_FCALL);
+          tree_set_ident(new, p_logical_operator());
++
++         // All the logical operators in an expression must be the same
++         // (LRM 08 section 9.1): "a or b and c" needs parentheses
++         if (first_op == -1)
++            first_op = tok;
++         else if (tok != first_op)
++            parse_error(&state.last_loc, "logical operators \"%s\" and \"%s\" "
++                        "cannot be mixed without parentheses",
++                        token_str(first_op), token_str(tok));
++
+          binary_op(new, expr, p_relation);
+          expr = new;
++
++         if (tok == tNOR || tok == tNAND)
++            break;
+       }
+       else
+          break;
+diff --git a/test/parse/logical_mix.vhd b/test/parse/logical_mix.vhd
+new file mode 100644
+index 0000000..335d27c
+--- /dev/null
++++ b/test/parse/logical_mix.vhd
+@@ -0,0 +1,15 @@
++entity logical_mix is
++end entity;
++
++architecture test of logical_mix is
++    signal a, b, c, y : bit;
++begin
++    y <= a or b and c;                  -- Error
++    y <= a and b nand c;                -- Error
++    y <= a xor b xnor c;                -- Error
++    y <= (a or b) and c;                -- OK
++    y <= a or (b and c);                -- OK
++    y <= a and b and c;                 -- OK
++    y <= a or b or c;                   -- OK
++    y <= a nand b;                      -- OK
++end architecture;
+diff --git a/test/test_parse.c b/test/test_parse.c
+index 0dd98eb..017cb34 100644
+--- a/test/test_parse.c
++++ b/test/test_parse.c
+@@ -7786,6 +7786,24 @@ START_TEST(test_names10)
+ }
+ END_TEST
+ 
++START_TEST(test_logical_mix)
++{
++   input_from_file(TESTDIR "/parse/logical_mix.vhd");
++
++   const error_t expect[] = {
++      {  7, "logical operators \"or\" and \"and\" cannot be mixed without" },
++      {  8, "logical operators \"and\" and \"nand\" cannot be mixed" },
++      {  9, "logical operators \"xor\" and \"xnor\" cannot be mixed" },
++      { -1, NULL }
++   };
++   expect_errors(expect);
++
++   parse_and_check(T_ENTITY, T_ARCH);
++
++   check_expected_errors();
++}
++END_TEST
++
+ START_TEST(test_universal)
+ {
+    input_from_file(TESTDIR "/parse/universal.vhd");
+@@ -8017,6 +8035,7 @@ Suite *get_parse_tests(void)
+    tcase_add_test(tc_core, test_issue1718);
+    tcase_add_test(tc_core, test_names10);
+    tcase_add_test(tc_core, test_universal);
++   tcase_add_test(tc_core, test_logical_mix);
+    suite_add_tcase(s, tc_core);
+ 
+    return s;
