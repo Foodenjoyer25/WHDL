@@ -40,10 +40,11 @@ behind the same interface. Its per-design compiled WASM should eventually run fa
 Rejected for now: writing a full simulator in JS/TS (see §1); building GHDL with GNAT-LLVM for wasm32 (no maintained
 Ada→wasm toolchain); running a server-side GHDL behind an API (not client-side, which is the point).
 
-### Licence (decide before writing code)
+### Licence — **decided: GPL-3.0-or-later** (`LICENSE`)
 
-NVC is **GPL-3.0**. CodeLab is MIT. The plan is:
-- WHDL (this repo) is **GPL-3.0**: the build scripts, the NVC patches and the engine package that wraps the wasm.
+NVC is **GPL-3.0-or-later**. CodeLab is MIT. The plan is:
+- WHDL (this repo) is **GPL-3.0-or-later**, like NVC: the build scripts, the NVC patches, the engine package that
+  wraps the wasm and the client. `LICENSE` holds the text, at the root and in each package.
 - The web app loads the engine as a separate file and talks to it only through `postMessage` (aggregation, not
   linking). Each deployment links to WHDL's source and to the exact NVC commit it was built from.
 - If that is not acceptable, the only alternatives are the GPL-2.0+ GHDL port (same issue) or the from-scratch JS route.
@@ -167,8 +168,9 @@ Original scope:
   tests for caching, progress and timeouts, the demo page, and a TypeScript check of the declarations. NVC's
   regression subset is unchanged at 995/1002.
 
-Left for later: character values in VCD come out in lower case (NVC writes them so); the licence of
-`@whdl/client`, which contains no NVC code and could be MIT so that CodeLab can bundle it (see Licence above).
+Left for later: character values in VCD come out in lower case (NVC writes them so). `@whdl/client` contains no NVC
+code: it is GPL-3.0-or-later with the rest of the repository, and its authors could still relicense it (MIT, say) if
+an application needs to bundle it into its own code.
 
 ### Phase 3: CodeLab integration (≈1–2 weeks)
 - Engine selection in `editor.js` / `app-lesson.js`: the JS simulator first, then WHDL when the design is
@@ -208,7 +210,7 @@ Left for later: character values in VCD come out in lower case (NVC writes them 
 ```
 WHDL/
   PLAN.md
-  LICENSE                      GPL-3.0
+  LICENSE                      GPL-3.0-or-later
   build/                       Dockerfile (emsdk + NVC pin), build.sh, nvc-wasm.patch
   third_party/nvc/             git submodule, pinned
   packages/engine/             worker + Emscripten glue

@@ -150,5 +150,5 @@ The engine and client have their own tests: see [packages/README.md](../packages
 ## Provenance and licence
 
 `patches/nvc-wasm.patch` modifies NVC, and `scripts/` comes from nvc-wasm. Both are **GPL-3.0**, so everything in this
-directory, and every `nvc.wasm` built from it, is GPL-3.0. Credit: NVC by Nick Gasson; nvc-wasm by UnsignedChad and
+directory, and every `nvc.wasm` built from it, is GPL-3.0 (text in [`LICENSE`](../LICENSE)). Credit: NVC by Nick Gasson; nvc-wasm by UnsignedChad and
 fpgator; earlier work by Zhukov Georgiy (nvc_wasm).

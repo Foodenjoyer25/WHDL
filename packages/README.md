@@ -3,7 +3,7 @@
 | Package | What | Licence |
 |---|---|---|
 | [`@whdl/engine`](engine/) | NVC compiled to WebAssembly (`dist/`, staged by `build/build.sh`), and the workers that run it: `src/worker.js` (browser) and `src/node-worker.js` (Node `worker_threads`) | GPL-3.0-or-later, like NVC |
-| [`@whdl/client`](client/) | The API a web app uses: a job queue, timeouts, abort, diagnostics, VCD parsing. It talks to the worker only through messages and contains no NVC code | not decided yet (see PLAN.md, Licence) |
+| [`@whdl/client`](client/) | The API a web app uses: a job queue, timeouts, abort, diagnostics, VCD parsing. It talks to the worker only through messages and contains no NVC code | GPL-3.0-or-later, with the rest of WHDL |
 
 ```
 web app ── @whdl/client ── postMessage ──► @whdl/engine worker ── nvc.wasm (compiled once, fresh instance per step)

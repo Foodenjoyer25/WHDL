@@ -4,7 +4,7 @@
  *
  *   <dest>/engine/dist/   nvc.mjs, nvc.wasm, libs-*.pack, manifest.json      (GPL-3.0-or-later, built by build/build.sh)
  *   <dest>/engine/src/    worker.js, node-worker.js, host.js, core.js, loader.js  (GPL-3.0-or-later)
- *   <dest>/engine/COPYING the GPL text
+ *   <dest>/LICENSE       the GPL text (GPL-3.0-or-later, for the engine and the client)
  *   <dest>/client/src/    index.js, node.js, vcd.js, diagnostics.js and their .d.ts
  *   <dest>/package.json   {"type":"module"}, so Node loads the files as ES modules inside a CommonJS project
  *   <dest>/WHDL.md        where the files come from: WHDL commit, NVC commit, patches, build id, licences
@@ -51,7 +51,7 @@ for (const [name, info] of Object.entries(manifest.files)) {
 fs.writeFileSync(path.join(out, 'engine/dist/manifest.json'), JSON.stringify(m, null, 2) + '\n');
 for (const f of ['worker.js', 'node-worker.js', 'host.js', 'core.js', 'loader.js'])
   copy(path.join(root, 'packages/engine/src', f), path.join(out, 'engine/src', f));
-copy(path.join(root, 'third_party/nvc/COPYING'), path.join(out, 'engine/COPYING'));
+copy(path.join(root, 'LICENSE'), path.join(out, 'LICENSE'));
 for (const f of ['index.js', 'node.js', 'vcd.js', 'diagnostics.js', 'index.d.ts', 'node.d.ts'])
   copy(path.join(root, 'packages/client/src', f), path.join(out, 'client/src', f));
 fs.writeFileSync(path.join(out, 'package.json'), '{ "type": "module", "private": true }\n');
@@ -77,13 +77,14 @@ export again.
 
 ## Licences
 
-- \`engine/\` is NVC (https://github.com/nickg/nvc) compiled to WebAssembly, with the WHDL patches and glue code:
-  GPL-3.0-or-later, text in \`engine/COPYING\`. The corresponding source is the WHDL repository at the commit
-  above (\`third_party/nvc\` at the NVC commit, \`build/patches/\`, \`build/build.sh\`, \`packages/engine/\`).
+Everything here is GPL-3.0-or-later; the text is in \`LICENSE\`.
+
+- \`engine/\` is NVC (https://github.com/nickg/nvc) compiled to WebAssembly, with the WHDL patches and glue code.
 - \`client/\` is the WHDL client. It talks to the engine only by messages to a separate worker; it does not link it.
 
-The application that uses these files runs the engine as a separate program (a Web Worker or a Node worker
-thread, loaded from these files), so the GPL applies to the engine files, not to the application's own code.
+The corresponding source is the WHDL repository at the commit above (\`third_party/nvc\` at the NVC commit,
+\`build/patches/\`, \`build/build.sh\`, \`packages/\`). Whoever distributes these files (a public web site
+serving them counts) must make that source available to the people who receive them.
 
 ## Layout
 
