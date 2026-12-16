@@ -1,0 +1,27 @@
+diff --git a/src/nvc.c b/src/nvc.c
+index aa8e2fb..82309c1 100644
+--- a/src/nvc.c
++++ b/src/nvc.c
+@@ -1182,6 +1182,22 @@ static int run_cmd(int argc, char **argv, cmd_state_t *state)
+ 
+    model_run(state->model, stop_time);
+ 
++   if (getenv("NVC_RUN_SUMMARY") != NULL) {
++      // One machine-readable line for embedders: the final simulation time
++      // and the time of the next pending event (none if the queue is empty)
++      unsigned deltas;
++      const int64_t now = model_now(state->model, &deltas);
++      const int64_t next = model_next_time(state->model);
++      fflush(stdout);
++      if (next == TIME_HIGH)
++         fprintf(stderr, "#run-summary now=%lld deltas=%u next=none\n",
++                 (long long)now, deltas);
++      else
++         fprintf(stderr, "#run-summary now=%lld deltas=%u next=%lld\n",
++                 (long long)now, deltas, (long long)next);
++      fflush(stderr);
++   }
++
+    set_ctrl_c_handler(NULL, NULL);
+ 
+    const int rc = model_exit_status(state->model);

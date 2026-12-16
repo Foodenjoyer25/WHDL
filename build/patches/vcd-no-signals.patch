@@ -1,0 +1,28 @@
+diff --git a/src/rt/wave.c b/src/rt/wave.c
+index 25e27f7..98e400f 100644
+--- a/src/rt/wave.c
++++ b/src/rt/wave.c
+@@ -152,7 +152,12 @@ static void fst_close(rt_model_t *m, void *arg)
+    fstWriterEmitTimeChange(wd->fst_ctx, model_now(m, NULL));
+    fstWriterClose(wd->fst_ctx);
+ 
+-   if (wd->vcdfile) {
++   if (wd->vcdfile && wd->dumped.count == 0) {
++      // Nothing was dumped: an FST file without variables cannot be
++      // read back, so write an empty VCD file directly
++      fprintf(wd->vcdfile, "$timescale\n\t1fs\n$end\n$enddefinitions $end\n");
++   }
++   else if (wd->vcdfile) {
+       void *xc = fstReaderOpen(wd->tmpfst);
+       if (xc == NULL)
+          fatal("fstReaderOpen failed for temporary FST file");
+@@ -165,6 +170,9 @@ static void fst_close(rt_model_t *m, void *arg)
+       fstReaderIterBlocks(xc, NULL, NULL, wd->vcdfile);
+ 
+       fstReaderClose(xc);
++   }
++
++   if (wd->vcdfile) {
+       fclose(wd->vcdfile);
+       wd->vcdfile = NULL;
+ 
