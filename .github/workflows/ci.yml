@@ -132,7 +132,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends autoconf automake bison flex pkg-config \
             zlib1g-dev libffi-dev libzstd-dev
-          echo "NVC_NATIVE=$(build/build-native.sh)" >> "$GITHUB_ENV"
+          NVC_NATIVE="$(build/build-native.sh)"
+          echo "NVC_NATIVE=$NVC_NATIVE" >> "$GITHUB_ENV"
       - name: Compare with the baseline
         run: |
           BASELINE="tests/regress/results/regress-$(git rev-parse --short=7 HEAD:third_party/nvc).json"
