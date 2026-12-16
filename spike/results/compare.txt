@@ -1,0 +1,231 @@
+55 cases, engines: ghdl, nvc-native, nvc-wasm, work dir <tmp>
+
+vhdl-lib (auto stimuli)
+   ✓ nvc-wasm vs nvc-native (3 signals, 0 msgs)
+   ✓ nvc-wasm vs ghdl (3 signals, 0 msgs)
+   ghdl 68ms, nvc-native 40ms, nvc-wasm 924ms
+vhdl-entity (auto stimuli)
+   ✓ nvc-wasm vs nvc-native (4 signals, 0 msgs)
+   ✓ nvc-wasm vs ghdl (4 signals, 0 msgs)
+   ghdl 64ms, nvc-native 30ms, nvc-wasm 995ms
+vhdl-archi (auto stimuli)
+   ✓ nvc-wasm vs nvc-native (4 signals, 0 msgs)
+   ✓ nvc-wasm vs ghdl (4 signals, 0 msgs)
+   ghdl 73ms, nvc-native 32ms, nvc-wasm 1054ms
+vhdl-styles (auto stimuli)
+   ✓ nvc-wasm vs nvc-native (5 signals, 0 msgs)
+   ✓ nvc-wasm vs ghdl (5 signals, 0 msgs)
+   ghdl 70ms, nvc-native 30ms, nvc-wasm 927ms
+vhdl-whenelse (auto stimuli)
+   ✓ nvc-wasm vs nvc-native (4 signals, 0 msgs)
+   ✓ nvc-wasm vs ghdl (4 signals, 0 msgs)
+   ghdl 63ms, nvc-native 32ms, nvc-wasm 973ms
+vhdl-withselect (auto stimuli)
+   ✓ nvc-wasm vs nvc-native (2 signals, 0 msgs)
+   ✓ nvc-wasm vs ghdl (2 signals, 0 msgs)
+   ghdl 67ms, nvc-native 38ms, nvc-wasm 931ms
+vhdl-process (auto stimuli)
+   ✓ nvc-wasm vs nvc-native (5 signals, 0 msgs)
+   ✓ nvc-wasm vs ghdl (5 signals, 0 msgs)
+   ghdl 61ms, nvc-native 28ms, nvc-wasm 1107ms
+vhdl-case (auto stimuli)
+   ✓ nvc-wasm vs nvc-native (4 signals, 0 msgs)
+   ✓ nvc-wasm vs ghdl (4 signals, 0 msgs)
+   ghdl 66ms, nvc-native 37ms, nvc-wasm 1106ms
+vhdl-dff (auto stimuli)
+   ✓ nvc-wasm vs nvc-native (4 signals, 0 msgs)
+   ✓ nvc-wasm vs ghdl (4 signals, 0 msgs)
+   ghdl 64ms, nvc-native 29ms, nvc-wasm 1152ms
+vhdl-reg
+   ✓ nvc-wasm vs nvc-native (5 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (5 signals, 1 msgs)
+   ghdl 38ms, nvc-native 23ms, nvc-wasm 1190ms
+vhdl-counter
+   ✓ nvc-wasm vs nvc-native (4 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (4 signals, 1 msgs)
+   ghdl 64ms, nvc-native 30ms, nvc-wasm 956ms
+vhdl-div
+   ✓ nvc-wasm vs nvc-native (4 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (4 signals, 1 msgs)
+   ghdl 62ms, nvc-native 28ms, nvc-wasm 1089ms
+vhdl-7seg (auto stimuli)
+   ✓ nvc-wasm vs nvc-native (2 signals, 0 msgs)
+   ✓ nvc-wasm vs ghdl (2 signals, 0 msgs)
+   ghdl 72ms, nvc-native 29ms, nvc-wasm 967ms
+fsm-3proc (auto stimuli)
+   ✓ nvc-wasm vs nvc-native (4 signals, 0 msgs)
+   ✓ nvc-wasm vs ghdl (4 signals, 0 msgs)
+   ghdl 59ms, nvc-native 28ms, nvc-wasm 858ms
+fsm-feux (auto stimuli)
+   ✓ nvc-wasm vs nvc-native (7 signals, 0 msgs)
+   ✓ nvc-wasm vs ghdl (7 signals, 0 msgs)
+   ghdl 59ms, nvc-native 27ms, nvc-wasm 1011ms
+fsm-101 (auto stimuli)
+   ✓ nvc-wasm vs nvc-native (4 signals, 0 msgs)
+   ✓ nvc-wasm vs ghdl (4 signals, 0 msgs)
+   ghdl 69ms, nvc-native 34ms, nvc-wasm 998ms
+fsm-1011
+   ✓ nvc-wasm vs nvc-native (6 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (6 signals, 1 msgs)
+   ghdl 75ms, nvc-native 40ms, nvc-wasm 1098ms
+fpga-td4-ex1
+   ✓ nvc-wasm vs nvc-native (8 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (8 signals, 1 msgs)
+   ghdl 39ms, nvc-native 26ms, nvc-wasm 1124ms
+fpga-td4-ex4
+   ✓ nvc-wasm vs nvc-native (18 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (18 signals, 1 msgs)
+   ghdl 71ms, nvc-native 42ms, nvc-wasm 1092ms
+fpga-td4-ex5
+   ✓ nvc-wasm vs nvc-native (6 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (6 signals, 1 msgs)
+   ghdl 67ms, nvc-native 30ms, nvc-wasm 1067ms
+fpga-td4-ex7
+   ✓ nvc-wasm vs nvc-native (10 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (10 signals, 1 msgs)
+   ghdl 39ms, nvc-native 28ms, nvc-wasm 1096ms
+fpga-td4-ex8
+   ✓ nvc-wasm vs nvc-native (12 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (12 signals, 1 msgs)
+   ghdl 73ms, nvc-native 41ms, nvc-wasm 1242ms
+fpga-td4-ex9-code
+   ✓ nvc-wasm vs nvc-native (6 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (6 signals, 1 msgs)
+   ghdl 88ms, nvc-native 32ms, nvc-wasm 942ms
+fpga-td4-ex11
+   ✓ nvc-wasm vs nvc-native (5 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (5 signals, 1 msgs)
+   ghdl 59ms, nvc-native 31ms, nvc-wasm 1010ms
+fpga-td4-ex12
+   ✓ nvc-wasm vs nvc-native (7 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (7 signals, 1 msgs)
+   ghdl 41ms, nvc-native 22ms, nvc-wasm 908ms
+fpga-td4-ex13
+   ✓ nvc-wasm vs nvc-native (5 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (5 signals, 1 msgs)
+   ghdl 58ms, nvc-native 29ms, nvc-wasm 925ms
+fpga-td4-ex14
+   ✓ nvc-wasm vs nvc-native (5 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (5 signals, 1 msgs)
+   ghdl 60ms, nvc-native 29ms, nvc-wasm 1008ms
+fpga-td4-ex15
+   ✓ nvc-wasm vs nvc-native (7 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (7 signals, 1 msgs)
+   ghdl 62ms, nvc-native 34ms, nvc-wasm 1071ms
+fpga-td4-seq
+   ✓ nvc-wasm vs nvc-native (5 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (5 signals, 1 msgs)
+   ghdl 63ms, nvc-native 39ms, nvc-wasm 1056ms
+fpga-td4-ram
+   ✓ nvc-wasm vs nvc-native (6 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (6 signals, 1 msgs)
+   ghdl 65ms, nvc-native 41ms, nvc-wasm 1445ms
+tp-sram (auto stimuli)
+   ✓ nvc-wasm vs nvc-native (5 signals, 0 msgs)
+   ✓ nvc-wasm vs ghdl (5 signals, 0 msgs)
+   ghdl 78ms, nvc-native 44ms, nvc-wasm 1131ms
+cc-led
+   ✓ nvc-wasm vs nvc-native (5 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (5 signals, 1 msgs)
+   ghdl 40ms, nvc-native 23ms, nvc-wasm 1035ms
+cc-cpt
+   ✓ nvc-wasm vs nvc-native (6 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (6 signals, 1 msgs)
+   ghdl 70ms, nvc-native 35ms, nvc-wasm 1156ms
+cc26-a
+   ✓ nvc-wasm vs nvc-native (6 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (6 signals, 1 msgs)
+   ghdl 63ms, nvc-native 34ms, nvc-wasm 1098ms
+cc26-b
+   ✓ nvc-wasm vs nvc-native (7 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (7 signals, 1 msgs)
+   ghdl 70ms, nvc-native 36ms, nvc-wasm 1064ms
+ef23-ex2a
+   ✓ nvc-wasm vs nvc-native (7 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (7 signals, 1 msgs)
+   ghdl 37ms, nvc-native 23ms, nvc-wasm 1203ms
+ef23-ex2b
+   ✓ nvc-wasm vs nvc-native (6 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (6 signals, 1 msgs)
+   ghdl 61ms, nvc-native 33ms, nvc-wasm 1268ms
+ef23-ex3
+   ✓ nvc-wasm vs nvc-native (8 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (8 signals, 1 msgs)
+   ghdl 67ms, nvc-native 31ms, nvc-wasm 1107ms
+ef26-ex2
+   ✓ nvc-wasm vs nvc-native (5 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (5 signals, 1 msgs)
+   ghdl 66ms, nvc-native 35ms, nvc-wasm 1146ms
+ef26-ex3
+   ✓ nvc-wasm vs nvc-native (7 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (7 signals, 1 msgs)
+   ghdl 67ms, nvc-native 39ms, nvc-wasm 1205ms
+ef26-ex4
+   ✓ nvc-wasm vs nvc-native (5 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (5 signals, 1 msgs)
+   ghdl 39ms, nvc-native 24ms, nvc-wasm 1233ms
+ef26-pb
+   ✓ nvc-wasm vs nvc-native (9 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (9 signals, 1 msgs)
+   ghdl 35ms, nvc-native 22ms, nvc-wasm 1092ms
+01_delta.vhd
+   ✓ nvc-wasm vs nvc-native (7 signals, 2 msgs)
+   ✓ nvc-wasm vs ghdl (7 signals, 2 msgs)
+   ghdl 46ms, nvc-native 28ms, nvc-wasm 1140ms
+02_resolution.vhd
+   ✓ nvc-wasm vs nvc-native (7 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (7 signals, 1 msgs)
+   ghdl 42ms, nvc-native 24ms, nvc-wasm 1160ms
+03_numeric.vhd
+   ✓ nvc-wasm vs nvc-native (14 signals, 6 msgs)
+   ✓ nvc-wasm vs ghdl (14 signals, 6 msgs)
+   ghdl 61ms, nvc-native 33ms, nvc-wasm 1158ms
+04_hier.vhd
+   ✓ nvc-wasm vs nvc-native (5 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (5 signals, 1 msgs)
+   ghdl 65ms, nvc-native 31ms, nvc-wasm 1103ms
+05_loops.vhd
+   ✓ nvc-wasm vs nvc-native (5 signals, 14 msgs)
+   ✓ nvc-wasm vs ghdl (5 signals, 14 msgs)
+   ghdl 73ms, nvc-native 33ms, nvc-wasm 1140ms
+06_fsm_timing.vhd
+   ✓ nvc-wasm vs nvc-native (8 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (7 signals, 1 msgs)
+   ghdl 63ms, nvc-native 34ms, nvc-wasm 1080ms
+07_types.vhd
+   ✓ nvc-wasm vs nvc-native (5 signals, 10 msgs)
+   ✓ nvc-wasm vs ghdl (5 signals, 10 msgs)
+   ghdl 68ms, nvc-native 35ms, nvc-wasm 1210ms
+08_slu.vhd
+   ✓ nvc-wasm vs nvc-native (3 signals, 1 msgs)
+   ✓ nvc-wasm vs ghdl (3 signals, 1 msgs)
+   ghdl 53ms, nvc-native 31ms, nvc-wasm 1239ms
+09_context.vhd
+   ✓ nvc-wasm vs nvc-native (both reject)
+   ✓ nvc-wasm vs ghdl (both reject)
+   ghdl 8ms, nvc-native 7ms, nvc-wasm 209ms
+10_sens_index.vhd
+   ✓ nvc-wasm vs nvc-native (4 signals, 6 msgs)
+   ✓ nvc-wasm vs ghdl (4 signals, 6 msgs)
+   ghdl 38ms, nvc-native 23ms, nvc-wasm 1195ms
+11_const_init.vhd
+   ✓ nvc-wasm vs nvc-native (2 signals, 6 msgs)
+   ✓ nvc-wasm vs ghdl (2 signals, 6 msgs)
+   ghdl 70ms, nvc-native 42ms, nvc-wasm 1471ms
+12_logic_mix.vhd
+   ✓ nvc-wasm vs nvc-native (4 signals, 0 msgs)
+   ✗ nvc-wasm vs ghdl
+   ghdl 7ms, nvc-native 24ms, nvc-wasm 995ms
+   ghdl rejects the design (analyse):
+all.vhd:9:15:error: only one type of logical operators may be used to combine relation
+  y <= a or b and c;
+              ^
+
+13_strings_stop.vhd
+   ✓ nvc-wasm vs nvc-native (2 signals, 4 msgs)
+   ✓ nvc-wasm vs ghdl (2 signals, 4 msgs)
+   ghdl 59ms, nvc-native 33ms, nvc-wasm 1263ms
+
+Summary:
+  nvc-wasm vs nvc-native: 55/55 identical
+  nvc-wasm vs ghdl: 54/55 identical

@@ -1,0 +1,2027 @@
+{
+ "cases": [
+  {
+   "name": "vhdl-lib (auto stimuli)",
+   "top": "tb_auto",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 3,
+     "msgs": 0,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 3,
+     "msgs": 0,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 10.154754,
+     "elaborate": 20.668029,
+     "run": 37.229892
+    },
+    "nvc-native": {
+     "analyse": 12.540778,
+     "elaborate": 11.672026,
+     "run": 15.607222
+    },
+    "nvc-wasm": {
+     "analyse": 193.616486,
+     "elaborate": 371.33347,
+     "run": 358.990744
+    }
+   }
+  },
+  {
+   "name": "vhdl-entity (auto stimuli)",
+   "top": "tb_auto",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 0,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 0,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 12.173516,
+     "elaborate": 21.931689,
+     "run": 30.077216
+    },
+    "nvc-native": {
+     "analyse": 5.670645,
+     "elaborate": 11.776545,
+     "run": 12.107395
+    },
+    "nvc-wasm": {
+     "analyse": 177.905556,
+     "elaborate": 400.001279,
+     "run": 416.97366
+    }
+   }
+  },
+  {
+   "name": "vhdl-archi (auto stimuli)",
+   "top": "tb_auto",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 0,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 0,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 9.519299,
+     "elaborate": 19.88819,
+     "run": 43.214209
+    },
+    "nvc-native": {
+     "analyse": 6.541017,
+     "elaborate": 13.096983,
+     "run": 12.02312
+    },
+    "nvc-wasm": {
+     "analyse": 208.820003,
+     "elaborate": 461.389961,
+     "run": 383.833068
+    }
+   }
+  },
+  {
+   "name": "vhdl-styles (auto stimuli)",
+   "top": "tb_auto",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 0,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 0,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.479186,
+     "elaborate": 19.154858,
+     "run": 42.547335
+    },
+    "nvc-native": {
+     "analyse": 5.525516,
+     "elaborate": 10.320302,
+     "run": 14.201417
+    },
+    "nvc-wasm": {
+     "analyse": 185.522113,
+     "elaborate": 360.701139,
+     "run": 380.522329
+    }
+   }
+  },
+  {
+   "name": "vhdl-whenelse (auto stimuli)",
+   "top": "tb_auto",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 0,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 0,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.666021,
+     "elaborate": 20.525574,
+     "run": 33.48107
+    },
+    "nvc-native": {
+     "analyse": 6.648049,
+     "elaborate": 10.785569,
+     "run": 14.996846
+    },
+    "nvc-wasm": {
+     "analyse": 163.207352,
+     "elaborate": 396.939638,
+     "run": 413.304255
+    }
+   }
+  },
+  {
+   "name": "vhdl-withselect (auto stimuli)",
+   "top": "tb_auto",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 2,
+     "msgs": 0,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 2,
+     "msgs": 0,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 9.463689,
+     "elaborate": 19.342664,
+     "run": 38.035761
+    },
+    "nvc-native": {
+     "analyse": 9.994361,
+     "elaborate": 13.98602,
+     "run": 13.533085
+    },
+    "nvc-wasm": {
+     "analyse": 192.905408,
+     "elaborate": 360.789387,
+     "run": 377.412174
+    }
+   }
+  },
+  {
+   "name": "vhdl-process (auto stimuli)",
+   "top": "tb_auto",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 0,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 0,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.919369,
+     "elaborate": 19.132008,
+     "run": 33.069086
+    },
+    "nvc-native": {
+     "analyse": 5.940946,
+     "elaborate": 9.97789,
+     "run": 11.82821
+    },
+    "nvc-wasm": {
+     "analyse": 201.287705,
+     "elaborate": 445.127073,
+     "run": 460.215982
+    }
+   }
+  },
+  {
+   "name": "vhdl-case (auto stimuli)",
+   "top": "tb_auto",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 0,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 0,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 9.156011,
+     "elaborate": 20.219433,
+     "run": 36.64164
+    },
+    "nvc-native": {
+     "analyse": 9.196257,
+     "elaborate": 12.164917,
+     "run": 15.825109
+    },
+    "nvc-wasm": {
+     "analyse": 172.579003,
+     "elaborate": 513.650942,
+     "run": 420.005278
+    }
+   }
+  },
+  {
+   "name": "vhdl-dff (auto stimuli)",
+   "top": "tb_auto",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 0,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 0,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 10.085152,
+     "elaborate": 20.568326,
+     "run": 33.273049
+    },
+    "nvc-native": {
+     "analyse": 6.590085,
+     "elaborate": 10.741106,
+     "run": 12.069013
+    },
+    "nvc-wasm": {
+     "analyse": 201.05521,
+     "elaborate": 457.440272,
+     "run": 493.672286
+    }
+   }
+  },
+  {
+   "name": "vhdl-reg",
+   "top": "tb_registre_4bits",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 7.184658,
+     "elaborate": 11.345135,
+     "run": 19.157335
+    },
+    "nvc-native": {
+     "analyse": 6.542214,
+     "elaborate": 7.245308,
+     "run": 9.14432
+    },
+    "nvc-wasm": {
+     "analyse": 181.383093,
+     "elaborate": 442.25057,
+     "run": 566.101014
+    }
+   }
+  },
+  {
+   "name": "vhdl-counter",
+   "top": "tb_compteur_mod10",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.695268,
+     "elaborate": 20.835953,
+     "run": 34.601205
+    },
+    "nvc-native": {
+     "analyse": 7.308706,
+     "elaborate": 10.400167,
+     "run": 12.268597
+    },
+    "nvc-wasm": {
+     "analyse": 177.296107,
+     "elaborate": 401.122354,
+     "run": 377.807252
+    }
+   }
+  },
+  {
+   "name": "vhdl-div",
+   "top": "tb_diviseur_clk",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 10.5539,
+     "elaborate": 19.670927,
+     "run": 31.674319
+    },
+    "nvc-native": {
+     "analyse": 5.93105,
+     "elaborate": 10.140802,
+     "run": 11.946167
+    },
+    "nvc-wasm": {
+     "analyse": 160.631684,
+     "elaborate": 449.176004,
+     "run": 479.489537
+    }
+   }
+  },
+  {
+   "name": "vhdl-7seg (auto stimuli)",
+   "top": "tb_auto",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 2,
+     "msgs": 0,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 2,
+     "msgs": 0,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 10.408597,
+     "elaborate": 18.573156,
+     "run": 42.67973
+    },
+    "nvc-native": {
+     "analyse": 6.083585,
+     "elaborate": 10.422397,
+     "run": 12.919766
+    },
+    "nvc-wasm": {
+     "analyse": 206.537876,
+     "elaborate": 401.532997,
+     "run": 359.270746
+    }
+   }
+  },
+  {
+   "name": "fsm-3proc (auto stimuli)",
+   "top": "tb_auto",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 0,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 0,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.360135,
+     "elaborate": 20.057107,
+     "run": 30.205698
+    },
+    "nvc-native": {
+     "analyse": 6.16773,
+     "elaborate": 9.988308,
+     "run": 11.705883
+    },
+    "nvc-wasm": {
+     "analyse": 155.940414,
+     "elaborate": 349.678301,
+     "run": 352.08702
+    }
+   }
+  },
+  {
+   "name": "fsm-feux (auto stimuli)",
+   "top": "tb_auto",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 7,
+     "msgs": 0,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 7,
+     "msgs": 0,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 7.809116,
+     "elaborate": 19.847735,
+     "run": 30.973034
+    },
+    "nvc-native": {
+     "analyse": 5.725747,
+     "elaborate": 9.506814,
+     "run": 11.76611
+    },
+    "nvc-wasm": {
+     "analyse": 153.289498,
+     "elaborate": 363.858555,
+     "run": 494.178242
+    }
+   }
+  },
+  {
+   "name": "fsm-101 (auto stimuli)",
+   "top": "tb_auto",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 0,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 0,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 10.762685,
+     "elaborate": 20.551153,
+     "run": 37.468611
+    },
+    "nvc-native": {
+     "analyse": 9.714192,
+     "elaborate": 11.21333,
+     "run": 12.85142
+    },
+    "nvc-wasm": {
+     "analyse": 165.564228,
+     "elaborate": 367.25625,
+     "run": 465.597103
+    }
+   }
+  },
+  {
+   "name": "fsm-1011",
+   "top": "tb_detecteur_1011",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 6,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 6,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 9.503897,
+     "elaborate": 22.32387,
+     "run": 43.608415
+    },
+    "nvc-native": {
+     "analyse": 8.495241,
+     "elaborate": 14.757729,
+     "run": 16.306143
+    },
+    "nvc-wasm": {
+     "analyse": 208.56011,
+     "elaborate": 422.484475,
+     "run": 466.636355
+    }
+   }
+  },
+  {
+   "name": "fpga-td4-ex1",
+   "top": "tb_td4_ex1",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 8,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 8,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.748762,
+     "elaborate": 13.427462,
+     "run": 16.563888
+    },
+    "nvc-native": {
+     "analyse": 7.739578,
+     "elaborate": 8.853466,
+     "run": 9.252998
+    },
+    "nvc-wasm": {
+     "analyse": 186.444469,
+     "elaborate": 477.215261,
+     "run": 460.417718
+    }
+   }
+  },
+  {
+   "name": "fpga-td4-ex4",
+   "top": "tb_td4_ex4",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 18,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 18,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 11.272194,
+     "elaborate": 20.455067,
+     "run": 39.037733
+    },
+    "nvc-native": {
+     "analyse": 9.597757,
+     "elaborate": 14.454795,
+     "run": 17.76044
+    },
+    "nvc-wasm": {
+     "analyse": 201.562516,
+     "elaborate": 414.881481,
+     "run": 475.223021
+    }
+   }
+  },
+  {
+   "name": "fpga-td4-ex5",
+   "top": "tb_td4_ex5",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 6,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 6,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 10.070844,
+     "elaborate": 18.857025,
+     "run": 37.80773
+    },
+    "nvc-native": {
+     "analyse": 6.384468,
+     "elaborate": 11.896549,
+     "run": 11.617123
+    },
+    "nvc-wasm": {
+     "analyse": 189.127633,
+     "elaborate": 452.201844,
+     "run": 425.533416
+    }
+   }
+  },
+  {
+   "name": "fpga-td4-ex7",
+   "top": "tb_td4_ex7",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 10,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 10,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.053319,
+     "elaborate": 11.358759,
+     "run": 19.564174
+    },
+    "nvc-native": {
+     "analyse": 7.266468,
+     "elaborate": 8.196498,
+     "run": 12.41551
+    },
+    "nvc-wasm": {
+     "analyse": 192.869644,
+     "elaborate": 422.157438,
+     "run": 480.835586
+    }
+   }
+  },
+  {
+   "name": "fpga-td4-ex8",
+   "top": "tb_td4_ex8",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 12,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 12,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 11.694013,
+     "elaborate": 24.813459,
+     "run": 36.374254
+    },
+    "nvc-native": {
+     "analyse": 7.703626,
+     "elaborate": 12.612943,
+     "run": 20.702954
+    },
+    "nvc-wasm": {
+     "analyse": 199.612918,
+     "elaborate": 550.577394,
+     "run": 491.483215
+    }
+   }
+  },
+  {
+   "name": "fpga-td4-ex9-code",
+   "top": "tb_td4_ex9",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 6,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 6,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 12.523192,
+     "elaborate": 28.41205,
+     "run": 47.016342
+    },
+    "nvc-native": {
+     "analyse": 7.122924,
+     "elaborate": 12.136877,
+     "run": 12.892313
+    },
+    "nvc-wasm": {
+     "analyse": 203.377456,
+     "elaborate": 376.281338,
+     "run": 362.466717
+    }
+   }
+  },
+  {
+   "name": "fpga-td4-ex11",
+   "top": "tb_td4_ex11",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.670952,
+     "elaborate": 19.73385,
+     "run": 30.596019
+    },
+    "nvc-native": {
+     "analyse": 6.400055,
+     "elaborate": 12.722497,
+     "run": 11.895917
+    },
+    "nvc-wasm": {
+     "analyse": 187.430713,
+     "elaborate": 388.666655,
+     "run": 433.466332
+    }
+   }
+  },
+  {
+   "name": "fpga-td4-ex12",
+   "top": "tb_td4_ex12",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 7,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 7,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.264449,
+     "elaborate": 14.179881,
+     "run": 18.724712
+    },
+    "nvc-native": {
+     "analyse": 5.574679,
+     "elaborate": 7.649665,
+     "run": 8.711226
+    },
+    "nvc-wasm": {
+     "analyse": 161.927176,
+     "elaborate": 376.409236,
+     "run": 369.60682
+    }
+   }
+  },
+  {
+   "name": "fpga-td4-ex13",
+   "top": "tb_detect_1234",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 9.227131,
+     "elaborate": 19.444505,
+     "run": 29.754145
+    },
+    "nvc-native": {
+     "analyse": 6.184047,
+     "elaborate": 10.902062,
+     "run": 11.894523
+    },
+    "nvc-wasm": {
+     "analyse": 172.661576,
+     "elaborate": 383.132417,
+     "run": 368.901109
+    }
+   }
+  },
+  {
+   "name": "fpga-td4-ex14",
+   "top": "tb_detect_1234_rec",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.774578,
+     "elaborate": 18.945447,
+     "run": 32.146241
+    },
+    "nvc-native": {
+     "analyse": 6.531611,
+     "elaborate": 10.584895,
+     "run": 11.62527
+    },
+    "nvc-wasm": {
+     "analyse": 158.68867,
+     "elaborate": 371.100927,
+     "run": 478.381091
+    }
+   }
+  },
+  {
+   "name": "fpga-td4-ex15",
+   "top": "tb_td4_ex15",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 7,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 7,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 10.243547,
+     "elaborate": 20.773465,
+     "run": 31.265939
+    },
+    "nvc-native": {
+     "analyse": 7.157886,
+     "elaborate": 10.205128,
+     "run": 16.6122
+    },
+    "nvc-wasm": {
+     "analyse": 176.753437,
+     "elaborate": 401.910773,
+     "run": 492.648185
+    }
+   }
+  },
+  {
+   "name": "fpga-td4-seq",
+   "top": "tb_seq_1011001",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.776178,
+     "elaborate": 19.335367,
+     "run": 34.591633
+    },
+    "nvc-native": {
+     "analyse": 7.665446,
+     "elaborate": 18.033138,
+     "run": 12.986499
+    },
+    "nvc-wasm": {
+     "analyse": 187.243268,
+     "elaborate": 394.594459,
+     "run": 474.199327
+    }
+   }
+  },
+  {
+   "name": "fpga-td4-ram",
+   "top": "tb_ram256x4",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 6,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 6,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 9.27454,
+     "elaborate": 20.517626,
+     "run": 34.78606
+    },
+    "nvc-native": {
+     "analyse": 15.565948,
+     "elaborate": 11.730597,
+     "run": 13.660482
+    },
+    "nvc-wasm": {
+     "analyse": 536.211048,
+     "elaborate": 499.05688,
+     "run": 409.984925
+    }
+   }
+  },
+  {
+   "name": "tp-sram (auto stimuli)",
+   "top": "tb_auto",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 0,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 0,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 9.780954,
+     "elaborate": 28.258421,
+     "run": 39.741331
+    },
+    "nvc-native": {
+     "analyse": 12.086484,
+     "elaborate": 13.324945,
+     "run": 18.641485
+    },
+    "nvc-wasm": {
+     "analyse": 183.113463,
+     "elaborate": 451.63118,
+     "run": 496.157496
+    }
+   }
+  },
+  {
+   "name": "cc-led",
+   "top": "tb_controleur_led",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 9.603019,
+     "elaborate": 10.903658,
+     "run": 19.774966
+    },
+    "nvc-native": {
+     "analyse": 5.401043,
+     "elaborate": 7.949217,
+     "run": 9.554257
+    },
+    "nvc-wasm": {
+     "analyse": 170.160996,
+     "elaborate": 385.636804,
+     "run": 478.749214
+    }
+   }
+  },
+  {
+   "name": "cc-cpt",
+   "top": "tb_compteur_cond",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 6,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 6,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 9.534439,
+     "elaborate": 26.883313,
+     "run": 33.734929
+    },
+    "nvc-native": {
+     "analyse": 10.207408,
+     "elaborate": 12.805685,
+     "run": 11.802438
+    },
+    "nvc-wasm": {
+     "analyse": 190.593987,
+     "elaborate": 570.208189,
+     "run": 395.524294
+    }
+   }
+  },
+  {
+   "name": "cc26-a",
+   "top": "tb_cc26_a",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 6,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 6,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.704149,
+     "elaborate": 19.133658,
+     "run": 34.810983
+    },
+    "nvc-native": {
+     "analyse": 8.356385,
+     "elaborate": 13.348291,
+     "run": 12.431066
+    },
+    "nvc-wasm": {
+     "analyse": 187.881453,
+     "elaborate": 422.502616,
+     "run": 487.476117
+    }
+   }
+  },
+  {
+   "name": "cc26-b",
+   "top": "tb_cc26_b",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 7,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 7,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 9.167223,
+     "elaborate": 28.334064,
+     "run": 32.816415
+    },
+    "nvc-native": {
+     "analyse": 9.154237,
+     "elaborate": 9.900161,
+     "run": 16.893194
+    },
+    "nvc-wasm": {
+     "analyse": 164.886536,
+     "elaborate": 424.853906,
+     "run": 474.529001
+    }
+   }
+  },
+  {
+   "name": "ef23-ex2a",
+   "top": "tb_ef23_exo2",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 7,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 7,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.184038,
+     "elaborate": 11.546056,
+     "run": 17.738817
+    },
+    "nvc-native": {
+     "analyse": 5.974206,
+     "elaborate": 8.30877,
+     "run": 9.070579
+    },
+    "nvc-wasm": {
+     "analyse": 189.727365,
+     "elaborate": 542.800959,
+     "run": 470.844488
+    }
+   }
+  },
+  {
+   "name": "ef23-ex2b",
+   "top": "tb_ef23_ex2b",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 6,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 6,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.728471,
+     "elaborate": 21.068278,
+     "run": 31.173226
+    },
+    "nvc-native": {
+     "analyse": 7.375838,
+     "elaborate": 11.315035,
+     "run": 13.934172
+    },
+    "nvc-wasm": {
+     "analyse": 217.583933,
+     "elaborate": 507.536881,
+     "run": 543.364824
+    }
+   }
+  },
+  {
+   "name": "ef23-ex3",
+   "top": "tb_ef23_exo3",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 8,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 8,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 9.365366,
+     "elaborate": 23.966744,
+     "run": 33.535847
+    },
+    "nvc-native": {
+     "analyse": 7.329207,
+     "elaborate": 11.21183,
+     "run": 12.438553
+    },
+    "nvc-wasm": {
+     "analyse": 175.891375,
+     "elaborate": 435.295277,
+     "run": 495.343881
+    }
+   }
+  },
+  {
+   "name": "ef26-ex2",
+   "top": "tb_ef26_vote",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 12.471294,
+     "elaborate": 21.130537,
+     "run": 32.057755
+    },
+    "nvc-native": {
+     "analyse": 7.447703,
+     "elaborate": 10.915448,
+     "run": 16.941277
+    },
+    "nvc-wasm": {
+     "analyse": 162.744644,
+     "elaborate": 558.267522,
+     "run": 424.863636
+    }
+   }
+  },
+  {
+   "name": "ef26-ex3",
+   "top": "tb_ef26_led",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 7,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 7,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 12.850807,
+     "elaborate": 20.552244,
+     "run": 33.805918
+    },
+    "nvc-native": {
+     "analyse": 8.884024,
+     "elaborate": 16.808687,
+     "run": 13.490779
+    },
+    "nvc-wasm": {
+     "analyse": 211.377079,
+     "elaborate": 498.2389,
+     "run": 495.021928
+    }
+   }
+  },
+  {
+   "name": "ef26-ex4",
+   "top": "tb_ef26_cv",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 9.08624,
+     "elaborate": 12.914855,
+     "run": 17.368437
+    },
+    "nvc-native": {
+     "analyse": 6.66187,
+     "elaborate": 8.043342,
+     "run": 9.297082
+    },
+    "nvc-wasm": {
+     "analyse": 214.602156,
+     "elaborate": 535.09919,
+     "run": 483.586832
+    }
+   }
+  },
+  {
+   "name": "ef26-pb",
+   "top": "tb_ef26_tri",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 9,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 9,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 7.352162,
+     "elaborate": 11.352307,
+     "run": 15.956523
+    },
+    "nvc-native": {
+     "analyse": 5.552121,
+     "elaborate": 7.621967,
+     "run": 8.965364
+    },
+    "nvc-wasm": {
+     "analyse": 223.993139,
+     "elaborate": 413.274672,
+     "run": 454.558203
+    }
+   }
+  },
+  {
+   "name": "01_delta.vhd",
+   "top": "tb_delta",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 7,
+     "msgs": 2,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 7,
+     "msgs": 2,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 9.245017,
+     "elaborate": 14.878515,
+     "run": 21.635209
+    },
+    "nvc-native": {
+     "analyse": 6.394686,
+     "elaborate": 8.117656,
+     "run": 13.007064
+    },
+    "nvc-wasm": {
+     "analyse": 193.293842,
+     "elaborate": 503.85629,
+     "run": 443.215678
+    }
+   }
+  },
+  {
+   "name": "02_resolution.vhd",
+   "top": "tb_res",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 7,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 7,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 7.610875,
+     "elaborate": 14.136181,
+     "run": 20.705227
+    },
+    "nvc-native": {
+     "analyse": 6.20865,
+     "elaborate": 7.661154,
+     "run": 10.544285
+    },
+    "nvc-wasm": {
+     "analyse": 199.863792,
+     "elaborate": 474.340231,
+     "run": 485.788196
+    }
+   }
+  },
+  {
+   "name": "03_numeric.vhd",
+   "top": "tb_num",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 14,
+     "msgs": 6,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 14,
+     "msgs": 6,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 10.286851,
+     "elaborate": 18.722045,
+     "run": 31.659502
+    },
+    "nvc-native": {
+     "analyse": 5.739311,
+     "elaborate": 12.661778,
+     "run": 14.741505
+    },
+    "nvc-wasm": {
+     "analyse": 178.339519,
+     "elaborate": 495.007934,
+     "run": 484.295286
+    }
+   }
+  },
+  {
+   "name": "04_hier.vhd",
+   "top": "tb_hier",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 9.881105,
+     "elaborate": 19.113472,
+     "run": 35.950749
+    },
+    "nvc-native": {
+     "analyse": 6.219141,
+     "elaborate": 11.515627,
+     "run": 13.131103
+    },
+    "nvc-wasm": {
+     "analyse": 188.461878,
+     "elaborate": 406.449521,
+     "run": 508.357823
+    }
+   }
+  },
+  {
+   "name": "05_loops.vhd",
+   "top": "tb_loops",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 14,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 14,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.041294,
+     "elaborate": 25.079902,
+     "run": 40.324021
+    },
+    "nvc-native": {
+     "analyse": 5.629533,
+     "elaborate": 12.292865,
+     "run": 14.704712
+    },
+    "nvc-wasm": {
+     "analyse": 155.746002,
+     "elaborate": 450.471825,
+     "run": 533.698411
+    }
+   }
+  },
+  {
+   "name": "06_fsm_timing.vhd",
+   "top": "tb_fsm",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 8,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 7,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 9.828794,
+     "elaborate": 19.919249,
+     "run": 33.404442
+    },
+    "nvc-native": {
+     "analyse": 8.66317,
+     "elaborate": 11.339063,
+     "run": 14.186359
+    },
+    "nvc-wasm": {
+     "analyse": 192.56692,
+     "elaborate": 465.220277,
+     "run": 422.454778
+    }
+   }
+  },
+  {
+   "name": "07_types.vhd",
+   "top": "tb_types",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 10,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 5,
+     "msgs": 10,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.779369,
+     "elaborate": 19.682835,
+     "run": 39.673266
+    },
+    "nvc-native": {
+     "analyse": 7.588313,
+     "elaborate": 11.179948,
+     "run": 16.491904
+    },
+    "nvc-wasm": {
+     "analyse": 196.152588,
+     "elaborate": 476.782417,
+     "run": 537.192927
+    }
+   }
+  },
+  {
+   "name": "08_slu.vhd",
+   "top": "tb_slu",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 3,
+     "msgs": 1,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 3,
+     "msgs": 1,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.458385,
+     "elaborate": 17.483998,
+     "run": 26.610931
+    },
+    "nvc-native": {
+     "analyse": 6.892221,
+     "elaborate": 10.775992,
+     "run": 13.656281
+    },
+    "nvc-wasm": {
+     "analyse": 179.134398,
+     "elaborate": 547.374168,
+     "run": 512.465299
+    }
+   }
+  },
+  {
+   "name": "09_context.vhd",
+   "top": "tb_ctx",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": true,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": true,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.28344
+    },
+    "nvc-native": {
+     "analyse": 6.905727
+    },
+    "nvc-wasm": {
+     "analyse": 209.409224
+    }
+   }
+  },
+  {
+   "name": "10_sens_index.vhd",
+   "top": "tb_sens_index",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 6,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 6,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 9.14566,
+     "elaborate": 11.218269,
+     "run": 17.946248
+    },
+    "nvc-native": {
+     "analyse": 6.0674,
+     "elaborate": 7.602366,
+     "run": 9.280829
+    },
+    "nvc-wasm": {
+     "analyse": 177.59405,
+     "elaborate": 551.0844,
+     "run": 465.975117
+    }
+   }
+  },
+  {
+   "name": "11_const_init.vhd",
+   "top": "tb_const_init",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 2,
+     "msgs": 6,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 2,
+     "msgs": 6,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.239653,
+     "elaborate": 19.676747,
+     "run": 42.404612
+    },
+    "nvc-native": {
+     "analyse": 12.781922,
+     "elaborate": 13.273468,
+     "run": 16.420759
+    },
+    "nvc-wasm": {
+     "analyse": 510.655755,
+     "elaborate": 552.307568,
+     "run": 408.48951
+    }
+   }
+  },
+  {
+   "name": "12_logic_mix.vhd",
+   "top": "tb_logic_mix",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 4,
+     "msgs": 0,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": false,
+     "both": false,
+     "problems": [
+      "ghdl rejects the design (analyse):\nall.vhd:9:15:error: only one type of logical operators may be used to combine relation\n  y <= a or b and c;\n              ^\n"
+     ]
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 6.735031
+    },
+    "nvc-native": {
+     "analyse": 5.592093,
+     "elaborate": 8.993742,
+     "run": 9.898466
+    },
+    "nvc-wasm": {
+     "analyse": 175.446464,
+     "elaborate": 437.791281,
+     "run": 381.528139
+    }
+   }
+  },
+  {
+   "name": "13_strings_stop.vhd",
+   "top": "tb_strings_stop",
+   "results": {
+    "nvc-wasm vs nvc-native": {
+     "ok": true,
+     "both": false,
+     "compared": 2,
+     "msgs": 4,
+     "problems": []
+    },
+    "nvc-wasm vs ghdl": {
+     "ok": true,
+     "both": false,
+     "compared": 2,
+     "msgs": 4,
+     "problems": []
+    }
+   },
+   "timing": {
+    "ghdl": {
+     "analyse": 8.528669,
+     "elaborate": 19.453123,
+     "run": 30.909171
+    },
+    "nvc-native": {
+     "analyse": 8.849461,
+     "elaborate": 10.758691,
+     "run": 12.945501
+    },
+    "nvc-wasm": {
+     "analyse": 455.212407,
+     "elaborate": 396.03004,
+     "run": 411.512494
+    }
+   }
+  }
+ ]
+}

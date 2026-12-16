@@ -105,7 +105,13 @@ improvement. The results adapter turns the VCD into the `{ signal: [{t, v}] }` h
 
 Estimates assume one developer who knows the web stack but not the NVC internals.
 
-### Phase 0: spike, go/no-go (≈1–2 weeks)
+### Phase 0: spike, go/no-go — **done 2026-12-16: go** ([spike/REPORT.md](spike/REPORT.md))
+Result: nvc-wasm matches native NVC on all 55 CodeLab cases (also inside a Chromium worker) and GHDL on 54/55;
+it downloads 2.05 MB brotli; a warm course job takes 64 ms median in Chromium; NEORV32 runs to 160 µs in
+11–14 s (native NVC 9–12 s). Carried into phase 1: rebase the patch on NVC master (15/154 hunks fail), smaller
+or lazily grown arenas (`-M 4m`), report and lint `a or b and c` (NVC accepts it silently).
+
+Original scope:
 - Build nvc-wasm from **current upstream NVC** (UnsignedChad's JIT signature fixes were merged as PR #1549).
   Keep our own copy of `nvc-wasm.patch` and rebase it.
 - Run it under Node on CodeLab's 20 course designs and 13 `scripts/vhdl-cases`, and compare the results with GHDL

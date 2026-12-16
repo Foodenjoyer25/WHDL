@@ -1,0 +1,510 @@
+{
+ "summary": {
+  "compileMs": 5.021980999999997,
+  "cases": 55,
+  "firstMedian": 74.92607500000122,
+  "warmMedian": 70.95014849999916,
+  "warmMax": 133.8460514999997,
+  "warmInstantiateMedian": 1.950083500000801,
+  "warmMountMedian": 2.910220499999923,
+  "warmMainMedian": 66.38296300000002,
+  "vcdSameAsNative": 55
+ },
+ "rows": [
+  {
+   "name": "vhdl-lib (auto stimuli)",
+   "first": 126.652311,
+   "warmTotal": 82.0113545,
+   "warmInstantiate": 1.5429755000000114,
+   "warmMount": 2.244837999999973,
+   "warmMain": 78.22354100000001,
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-entity (auto stimuli)",
+   "first": 73.91157199999998,
+   "warmTotal": 70.11770949999999,
+   "warmInstantiate": 1.940861999999953,
+   "warmMount": 2.3964680000000556,
+   "warmMain": 65.78037949999998,
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-archi (auto stimuli)",
+   "first": 69.109918,
+   "warmTotal": 73.35682349999996,
+   "warmInstantiate": 2.0835429999999633,
+   "warmMount": 3.1030159999999682,
+   "warmMain": 68.17026450000003,
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-styles (auto stimuli)",
+   "first": 80.40986700000008,
+   "warmTotal": 74.9625815,
+   "warmInstantiate": 2.192387999999994,
+   "warmMount": 3.436497499999973,
+   "warmMain": 69.33369600000003,
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-whenelse (auto stimuli)",
+   "first": 80.71581900000001,
+   "warmTotal": 84.77837049999994,
+   "warmInstantiate": 2.0267054999999345,
+   "warmMount": 3.4804775000000063,
+   "warmMain": 79.2711875,
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-withselect (auto stimuli)",
+   "first": 80.88678699999991,
+   "warmTotal": 70.91914150000002,
+   "warmInstantiate": 2.135695499999997,
+   "warmMount": 2.5244030000001203,
+   "warmMain": 66.2590429999999,
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-process (auto stimuli)",
+   "first": 74.77467300000012,
+   "warmTotal": 67.11834249999993,
+   "warmInstantiate": 1.916661500000032,
+   "warmMount": 2.849059499999953,
+   "warmMain": 62.35262149999994,
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-case (auto stimuli)",
+   "first": 79.24066700000003,
+   "warmTotal": 87.53083700000002,
+   "warmInstantiate": 1.6816814999999679,
+   "warmMount": 3.007455499999992,
+   "warmMain": 82.84170000000006,
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-dff (auto stimuli)",
+   "first": 68.0363040000002,
+   "warmTotal": 64.25746849999996,
+   "warmInstantiate": 1.6301195000000916,
+   "warmMount": 3.176616499999909,
+   "warmMain": 59.45073249999996,
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-reg",
+   "first": 63.603843999999754,
+   "warmTotal": 60.43056300000012,
+   "warmInstantiate": 1.6093459999999595,
+   "warmMount": 2.7714725000000726,
+   "warmMain": 56.04974450000009,
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-counter",
+   "first": 67.99767799999972,
+   "warmTotal": 69.25619350000011,
+   "warmInstantiate": 1.7615204999999605,
+   "warmMount": 2.849997999999914,
+   "warmMain": 64.64467500000023,
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-div",
+   "first": 66.96190500000012,
+   "warmTotal": 66.64847299999997,
+   "warmInstantiate": 2.087257000000136,
+   "warmMount": 2.835646499999939,
+   "warmMain": 61.72556949999989,
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-7seg (auto stimuli)",
+   "first": 64.0792919999999,
+   "warmTotal": 63.720206499999904,
+   "warmInstantiate": 1.6245369999999184,
+   "warmMount": 2.704921499999955,
+   "warmMain": 59.39074800000003,
+   "sameAsNative": true
+  },
+  {
+   "name": "fsm-3proc (auto stimuli)",
+   "first": 80.09002800000007,
+   "warmTotal": 72.07984799999986,
+   "warmInstantiate": 2.208853500000032,
+   "warmMount": 3.3143775000000915,
+   "warmMain": 66.55661699999973,
+   "sameAsNative": true
+  },
+  {
+   "name": "fsm-feux (auto stimuli)",
+   "first": 68.50394599999981,
+   "warmTotal": 66.84973650000006,
+   "warmInstantiate": 1.8020670000000791,
+   "warmMount": 2.794593999999961,
+   "warmMain": 62.25307550000002,
+   "sameAsNative": true
+  },
+  {
+   "name": "fsm-101 (auto stimuli)",
+   "first": 70.34438200000022,
+   "warmTotal": 66.4331360000001,
+   "warmInstantiate": 1.599869500000068,
+   "warmMount": 2.139233000000104,
+   "warmMain": 62.69403349999993,
+   "sameAsNative": true
+  },
+  {
+   "name": "fsm-1011",
+   "first": 67.11047099999996,
+   "warmTotal": 65.77167299999996,
+   "warmInstantiate": 1.649049999999761,
+   "warmMount": 2.694997000000285,
+   "warmMain": 61.42762599999992,
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex1",
+   "first": 93.09654199999977,
+   "warmTotal": 89.71912500000008,
+   "warmInstantiate": 1.6714270000002216,
+   "warmMount": 2.5274389999999585,
+   "warmMain": 85.5202589999999,
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex4",
+   "first": 128.28202199999942,
+   "warmTotal": 133.8460514999997,
+   "warmInstantiate": 1.909887499999968,
+   "warmMount": 2.770278999999846,
+   "warmMain": 129.1658849999999,
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex5",
+   "first": 86.72418600000037,
+   "warmTotal": 81.25259749999987,
+   "warmInstantiate": 1.7098925000000236,
+   "warmMount": 2.574927000000116,
+   "warmMain": 76.96777799999973,
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex7",
+   "first": 91.27918599999975,
+   "warmTotal": 90.82462750000013,
+   "warmInstantiate": 1.6634460000000217,
+   "warmMount": 2.910220499999923,
+   "warmMain": 86.25096100000019,
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex8",
+   "first": 108.60822900000039,
+   "warmTotal": 114.30231400000002,
+   "warmInstantiate": 2.1475694999999178,
+   "warmMount": 3.2755690000003597,
+   "warmMain": 108.87917549999975,
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex9-code",
+   "first": 114.15125700000044,
+   "warmTotal": 119.8399730000001,
+   "warmInstantiate": 1.904414000000088,
+   "warmMount": 3.4699005000002217,
+   "warmMain": 114.46565849999979,
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex11",
+   "first": 99.38778699999966,
+   "warmTotal": 99.17779199999995,
+   "warmInstantiate": 2.0389110000000983,
+   "warmMount": 3.136753499999486,
+   "warmMain": 94.00212750000037,
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex12",
+   "first": 74.65845099999933,
+   "warmTotal": 65.39078299999983,
+   "warmInstantiate": 1.8076885000000402,
+   "warmMount": 3.1348880000000463,
+   "warmMain": 60.44820649999974,
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex13",
+   "first": 77.32049999999981,
+   "warmTotal": 77.27835249999953,
+   "warmInstantiate": 2.098743999999897,
+   "warmMount": 3.0588364999998703,
+   "warmMain": 72.12077199999976,
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex14",
+   "first": 73.92723899999964,
+   "warmTotal": 68.47219949999953,
+   "warmInstantiate": 1.6455850000002101,
+   "warmMount": 2.260033499999736,
+   "warmMain": 64.56658099999959,
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex15",
+   "first": 115.9878690000005,
+   "warmTotal": 131.28519900000038,
+   "warmInstantiate": 1.8000459999998384,
+   "warmMount": 3.112587000000076,
+   "warmMain": 126.37256600000046,
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-seq",
+   "first": 82.98019499999918,
+   "warmTotal": 91.46430650000002,
+   "warmInstantiate": 2.7271890000001804,
+   "warmMount": 5.8713759999996,
+   "warmMain": 82.86574150000024,
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ram",
+   "first": 73.80446699999993,
+   "warmTotal": 70.94466650000004,
+   "warmInstantiate": 1.9226824999996097,
+   "warmMount": 3.0751060000002326,
+   "warmMain": 65.9468780000002,
+   "sameAsNative": true
+  },
+  {
+   "name": "tp-sram (auto stimuli)",
+   "first": 85.75636600000053,
+   "warmTotal": 86.28650900000002,
+   "warmInstantiate": 1.950083500000801,
+   "warmMount": 3.3511439999992945,
+   "warmMain": 80.98528149999993,
+   "sameAsNative": true
+  },
+  {
+   "name": "cc-led",
+   "first": 66.19968899999913,
+   "warmTotal": 70.95014849999916,
+   "warmInstantiate": 1.902430999999524,
+   "warmMount": 2.664754499999617,
+   "warmMain": 66.38296300000002,
+   "sameAsNative": true
+  },
+  {
+   "name": "cc-cpt",
+   "first": 95.29128500000115,
+   "warmTotal": 86.9922689999994,
+   "warmInstantiate": 2.3289859999995315,
+   "warmMount": 2.541665499999908,
+   "warmMain": 82.12161749999996,
+   "sameAsNative": true
+  },
+  {
+   "name": "cc26-a",
+   "first": 76.44788399999925,
+   "warmTotal": 69.6341739999998,
+   "warmInstantiate": 1.880002500000046,
+   "warmMount": 2.30009599999903,
+   "warmMain": 65.45407550000073,
+   "sameAsNative": true
+  },
+  {
+   "name": "cc26-b",
+   "first": 75.52502599999934,
+   "warmTotal": 74.54049299999951,
+   "warmInstantiate": 2.6107380000003104,
+   "warmMount": 2.578413499999442,
+   "warmMain": 69.35134149999976,
+   "sameAsNative": true
+  },
+  {
+   "name": "ef23-ex2a",
+   "first": 75.13749199999984,
+   "warmTotal": 63.937307000000146,
+   "warmInstantiate": 1.88125300000047,
+   "warmMount": 3.3957024999999703,
+   "warmMain": 58.660351499999706,
+   "sameAsNative": true
+  },
+  {
+   "name": "ef23-ex2b",
+   "first": 110.46629700000085,
+   "warmTotal": 112.29364350000014,
+   "warmInstantiate": 1.646978499999932,
+   "warmMount": 2.277241500000855,
+   "warmMain": 108.36942349999936,
+   "sameAsNative": true
+  },
+  {
+   "name": "ef23-ex3",
+   "first": 87.73122799999874,
+   "warmTotal": 70.01601199999914,
+   "warmInstantiate": 1.915752999999313,
+   "warmMount": 2.891748000000007,
+   "warmMain": 65.20851099999982,
+   "sameAsNative": true
+  },
+  {
+   "name": "ef26-ex2",
+   "first": 74.92607500000122,
+   "warmTotal": 73.11359699999957,
+   "warmInstantiate": 1.5970924999992349,
+   "warmMount": 2.606003500000952,
+   "warmMain": 68.91050099999939,
+   "sameAsNative": true
+  },
+  {
+   "name": "ef26-ex3",
+   "first": 77.51537800000006,
+   "warmTotal": 77.72881050000069,
+   "warmInstantiate": 2.1261495000007926,
+   "warmMount": 3.2019069999996645,
+   "warmMain": 72.40075400000023,
+   "sameAsNative": true
+  },
+  {
+   "name": "ef26-ex4",
+   "first": 78.2892780000002,
+   "warmTotal": 79.62290500000017,
+   "warmInstantiate": 2.3957069999996747,
+   "warmMount": 3.744169499999771,
+   "warmMain": 73.48302850000073,
+   "sameAsNative": true
+  },
+  {
+   "name": "ef26-pb",
+   "first": 79.62484199999926,
+   "warmTotal": 76.4903845000008,
+   "warmInstantiate": 2.3302165000004607,
+   "warmMount": 2.5243325000010373,
+   "warmMain": 71.6358354999993,
+   "sameAsNative": true
+  },
+  {
+   "name": "01_delta.vhd",
+   "first": 60.232992000001104,
+   "warmTotal": 59.44180049999977,
+   "warmInstantiate": 2.465922999999748,
+   "warmMount": 2.8835394999996424,
+   "warmMain": 54.09233800000038,
+   "sameAsNative": true
+  },
+  {
+   "name": "02_resolution.vhd",
+   "first": 57.41808999999921,
+   "warmTotal": 54.87021949999962,
+   "warmInstantiate": 2.4258579999996073,
+   "warmMount": 3.138011000000006,
+   "warmMain": 49.30635050000001,
+   "sameAsNative": true
+  },
+  {
+   "name": "03_numeric.vhd",
+   "first": 67.88641400000051,
+   "warmTotal": 69.33822449999934,
+   "warmInstantiate": 3.5142439999999624,
+   "warmMount": 4.022392500000024,
+   "warmMain": 61.801587999999356,
+   "sameAsNative": true
+  },
+  {
+   "name": "04_hier.vhd",
+   "first": 96.1431620000003,
+   "warmTotal": 99.5613289999992,
+   "warmInstantiate": 2.318464999999378,
+   "warmMount": 2.284461999999621,
+   "warmMain": 94.9584020000002,
+   "sameAsNative": true
+  },
+  {
+   "name": "05_loops.vhd",
+   "first": 66.84405900000093,
+   "warmTotal": 69.39197149999927,
+   "warmInstantiate": 2.8750380000001314,
+   "warmMount": 3.963440499999706,
+   "warmMain": 62.553492999999435,
+   "sameAsNative": true
+  },
+  {
+   "name": "06_fsm_timing.vhd",
+   "first": 56.15211900000031,
+   "warmTotal": 53.38465199999973,
+   "warmInstantiate": 1.898855000000367,
+   "warmMount": 2.662077999999383,
+   "warmMain": 48.82371899999998,
+   "sameAsNative": true
+  },
+  {
+   "name": "07_types.vhd",
+   "first": 62.42591900000116,
+   "warmTotal": 61.01632799999879,
+   "warmInstantiate": 2.233999999999469,
+   "warmMount": 3.3126695000000836,
+   "warmMain": 55.46965849999924,
+   "sameAsNative": true
+  },
+  {
+   "name": "08_slu.vhd",
+   "first": 72.77534200000082,
+   "warmTotal": 87.72525450000012,
+   "warmInstantiate": 2.1110459999999875,
+   "warmMount": 4.257663000000321,
+   "warmMain": 81.35654549999981,
+   "sameAsNative": true
+  },
+  {
+   "name": "09_context.vhd",
+   "first": 48.214106999999785,
+   "warmTotal": 46.917859499999395,
+   "warmInstantiate": 2.496163999999226,
+   "warmMount": 2.243435500000487,
+   "warmMain": 42.17825999999968,
+   "sameAsNative": true
+  },
+  {
+   "name": "10_sens_index.vhd",
+   "first": 53.13620400000036,
+   "warmTotal": 52.43425550000029,
+   "warmInstantiate": 1.9875855000000229,
+   "warmMount": 2.998869000000923,
+   "warmMain": 47.447800999999345,
+   "sameAsNative": true
+  },
+  {
+   "name": "11_const_init.vhd",
+   "first": 56.12205899999935,
+   "warmTotal": 63.95427699999982,
+   "warmInstantiate": 2.0661920000002283,
+   "warmMount": 4.206183499999497,
+   "warmMain": 57.681901500000095,
+   "sameAsNative": true
+  },
+  {
+   "name": "12_logic_mix.vhd",
+   "first": 62.39539599999989,
+   "warmTotal": 63.46370649999972,
+   "warmInstantiate": 2.4946184999998877,
+   "warmMount": 3.198762500000157,
+   "warmMain": 57.77032549999967,
+   "sameAsNative": true
+  },
+  {
+   "name": "13_strings_stop.vhd",
+   "first": 72.21021299999848,
+   "warmTotal": 82.20323000000008,
+   "warmInstantiate": 3.251995999999963,
+   "warmMount": 3.7906055000003107,
+   "warmMain": 75.1606284999998,
+   "sameAsNative": true
+  }
+ ]
+}

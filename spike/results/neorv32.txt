@@ -1,0 +1,29 @@
+# NEORV32 f79c0b6 to 160us, NVC_OPTS='-M 4m', 4 vCPU Intel(R) Xeon(R) Processor @ 2.30GHz
+== ghdl (stop 160us)
+  analyse       0.08 s  (exit 0)
+  elaborate     0.12 s  (exit 0)
+  run           9.66 s  (exit 0)
+  last lines of log:
+    <neorv32>/sim/neorv32_tb.vhd:203:7:@109520ns:(report note): [TB:JTAG] Resetting SoC and halting CPU-0...
+    <neorv32>/sim/neorv32_tb.vhd:215:9:@150760ns:(report note): [TB:JTAG] CPU-0 reset and halted.
+    <neorv32>/sim/neorv32_tb.vhd:222:7:@150860ns:(report note): [TB:JTAG] Resuming CPU-0...
+    ghdl:info: simulation stopped by --stop-time @160us
+== nvc-native (stop 160us)
+  analyse       0.16 s  (exit 0)
+  elaborate     0.16 s  (exit 0)
+  run          12.16 s  (exit 0)
+  last lines of log:
+    ** Note: 150760ns+0: [TB:JTAG] CPU-0 reset and halted.
+       Process :neorv32_tb:jtag_test at <neorv32>/sim/neorv32_tb.vhd:142
+    ** Note: 150860ns+0: [TB:JTAG] Resuming CPU-0...
+       Process :neorv32_tb:jtag_test at <neorv32>/sim/neorv32_tb.vhd:142
+== nvc-wasm (stop 160us)
+  analyse       0.63 s  (exit 0)
+  elaborate     0.45 s  (exit 0)
+  run          13.56 s  (exit 0)
+  last lines of log:
+    ** Note: 150760ns+0: [TB:JTAG] CPU-0 reset and halted.
+       Process :neorv32_tb:jtag_test at <neorv32>/sim/neorv32_tb.vhd:142
+    ** Note: 150860ns+0: [TB:JTAG] Resuming CPU-0...
+       Process :neorv32_tb:jtag_test at <neorv32>/sim/neorv32_tb.vhd:142
+logs: <tmp>

@@ -1,0 +1,455 @@
+{
+ "summary": {
+  "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+  "fetchMs": 28.79999999998836,
+  "engineReadyMs": 11.599999999976717,
+  "cases": 55,
+  "firstCaseMs": 262.9000000000233,
+  "firstMedian": 63.90000000002328,
+  "warmMedian": 64.05000000001746,
+  "warmMax": 118.30000000001746,
+  "vcdSameAsNative": 55
+ },
+ "rows": [
+  {
+   "name": "vhdl-lib (auto stimuli)",
+   "first": 262.9000000000233,
+   "warm": 106.95000000001164,
+   "code": 0,
+   "log": "",
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-entity (auto stimuli)",
+   "first": 94.90000000002328,
+   "warm": 64.84999999997672,
+   "code": 0,
+   "log": "",
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-archi (auto stimuli)",
+   "first": 62.29999999998836,
+   "warm": 67.95000000001164,
+   "code": 0,
+   "log": "",
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-styles (auto stimuli)",
+   "first": 63.59999999997672,
+   "warm": 54.04999999998836,
+   "code": 0,
+   "log": "",
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-whenelse (auto stimuli)",
+   "first": 62,
+   "warm": 59.05000000001746,
+   "code": 0,
+   "log": "",
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-withselect (auto stimuli)",
+   "first": 75.90000000002328,
+   "warm": 62.79999999998836,
+   "code": 0,
+   "log": "",
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-process (auto stimuli)",
+   "first": 65.5,
+   "warm": 63.35000000000582,
+   "code": 0,
+   "log": "\u001b[33m** Warning:\u001b[0m 0ms+0: NUMERIC_STD.\">\": metavalue detected, returning FALSE\n   Function\u001b[0m \">\" [UNRESOLVED_UNSIGNED, UNRESOLVED_UNSIGNED return BOOLEAN] at lib/ieee.08/numeric_std-body.vhdl:1152\n   Process\u001b[0m :tb_auto:uut:_p0 at \u001b]8;;file:///work/all.vhd#19\u0007all.vhd:19\u001b]8;;\u0007\n\u001b[33m** Warning:\u001b[0m 0ms+0: NUMERIC_STD.\"=\": metavalue detected, returning FALSE\n   Function\u001b[0m \"=\" [UNRESOLVED_UNSIG",
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-case (auto stimuli)",
+   "first": 86,
+   "warm": 76.39999999999418,
+   "code": 0,
+   "log": "",
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-dff (auto stimuli)",
+   "first": 62,
+   "warm": 72.25,
+   "code": 0,
+   "log": "",
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-reg",
+   "first": 64.79999999998836,
+   "warm": 59.05000000001746,
+   "code": 0,
+   "log": "** Note: 111ns+0: TEST REUSSI : registre 4 bits a chargement synchrone\n   Process\u001b[0m :tb_registre_4bits:_p1 at \u001b]8;;file:///work/all.vhd#67\u0007all.vhd:67\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-counter",
+   "first": 63.90000000002328,
+   "warm": 70.19999999998254,
+   "code": 0,
+   "log": "** Note: 391ns+0: TEST REUSSI : compteur modulo 10 (0 a 9)\n   Process\u001b[0m :tb_compteur_mod10:_p1 at \u001b]8;;file:///work/all.vhd#70\u0007all.vhd:70\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-div",
+   "first": 73.10000000003492,
+   "warm": 77.0000000000291,
+   "code": 0,
+   "log": "** Note: 371ns+0: TEST REUSSI : diviseur de frequence (N_MAX = 4)\n   Process\u001b[0m :tb_diviseur_clk:_p1 at \u001b]8;;file:///work/all.vhd#82\u0007all.vhd:82\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "vhdl-7seg (auto stimuli)",
+   "first": 65.5,
+   "warm": 58.10000000000582,
+   "code": 0,
+   "log": "",
+   "sameAsNative": true
+  },
+  {
+   "name": "fsm-3proc (auto stimuli)",
+   "first": 61.70000000001164,
+   "warm": 60.39999999999418,
+   "code": 0,
+   "log": "",
+   "sameAsNative": true
+  },
+  {
+   "name": "fsm-feux (auto stimuli)",
+   "first": 74.39999999996508,
+   "warm": 73.20000000001164,
+   "code": 0,
+   "log": "",
+   "sameAsNative": true
+  },
+  {
+   "name": "fsm-101 (auto stimuli)",
+   "first": 57.40000000002328,
+   "warm": 58.39999999999418,
+   "code": 0,
+   "log": "",
+   "sameAsNative": true
+  },
+  {
+   "name": "fsm-1011",
+   "first": 59.5,
+   "warm": 59.25,
+   "code": 0,
+   "log": "** Note: 751ns+0: TEST REUSSI : detecteur de sequence 1011 (recouvrement \n         inclus)\n   Process\u001b[0m :tb_detecteur_1011:p_stimulus at \u001b]8;;file:///work/all.vhd#124\u0007all.vhd:124\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex1",
+   "first": 95.60000000003492,
+   "warm": 94.89999999999418,
+   "code": 0,
+   "log": "** Note: 108ns+0: TEST REUSSI\n   Process\u001b[0m :tb_td4_ex1:_p0 at \u001b]8;;file:///work/all.vhd#55\u0007all.vhd:55\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex4",
+   "first": 122,
+   "warm": 118.30000000001746,
+   "code": 0,
+   "log": "** Note: 560ns+0: TEST REUSSI\n   Process\u001b[0m :tb_td4_ex4:_p0 at \u001b]8;;file:///work/all.vhd#110\u0007all.vhd:110\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex5",
+   "first": 87.20000000001164,
+   "warm": 86.85000000000582,
+   "code": 0,
+   "log": "\u001b[33m** Warning:\u001b[0m 0ms+0: NUMERIC_STD.\">=\": metavalue detected, returning FALSE\n   Function\u001b[0m \">=\" [UNRESOLVED_UNSIGNED, UNRESOLVED_UNSIGNED return BOOLEAN] at lib/ieee.08/numeric_std-body.vhdl:1608\n   Process\u001b[0m :tb_td4_ex5:u1:_p0 at \u001b]8;;file:///work/all.vhd#11\u0007all.vhd:11\u001b]8;;\u0007\n\u001b[33m** Warning:\u001b[0m 0ms+0: NUMERIC_STD.TO_INTEGER: metavalue detected, returning 0\n   Function\u001b[0m TO_INTEGER [UN",
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex7",
+   "first": 97.90000000002328,
+   "warm": 100.60000000000582,
+   "code": 0,
+   "log": "** Note: 86ns+0: TEST REUSSI\n   Process\u001b[0m :tb_td4_ex7:_p1 at \u001b]8;;file:///work/all.vhd#80\u0007all.vhd:80\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex8",
+   "first": 143.89999999996508,
+   "warm": 87.55000000001746,
+   "code": 0,
+   "log": "\u001b[33m** Warning:\u001b[0m 0ms+0: NUMERIC_STD.\"=\": metavalue detected, returning FALSE\n   Function\u001b[0m \"=\" [UNRESOLVED_UNSIGNED, NATURAL return BOOLEAN] at lib/ieee.08/numeric_std-body.vhdl:1862\n   Process\u001b[0m :tb_td4_ex8:b:_p2 at \u001b]8;;file:///work/all.vhd#59\u0007all.vhd:59\u001b]8;;\u0007\n** Note: 176ns+0: TEST REUSSI\n   Process\u001b[0m :tb_td4_ex8:_p1 at \u001b]8;;file:///work/all.vhd#112\u0007all.vhd:112\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex9-code",
+   "first": 84.60000000003492,
+   "warm": 86.10000000000582,
+   "code": 0,
+   "log": "** Note: 326ns+0: TEST REUSSI\n   Process\u001b[0m :tb_td4_ex9:_p1 at \u001b]8;;file:///work/all.vhd#98\u0007all.vhd:98\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex11",
+   "first": 77.79999999998836,
+   "warm": 71.5,
+   "code": 0,
+   "log": "** Note: 786ns+0: TEST REUSSI\n   Process\u001b[0m :tb_td4_ex11:_p1 at \u001b]8;;file:///work/all.vhd#110\u0007all.vhd:110\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex12",
+   "first": 57.59999999997672,
+   "warm": 68.2500000000291,
+   "code": 0,
+   "log": "** Note: 556ns+0: TEST REUSSI\n   Process\u001b[0m :tb_td4_ex12:_p1 at \u001b]8;;file:///work/all.vhd#59\u0007all.vhd:59\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex13",
+   "first": 118.39999999996508,
+   "warm": 63.19999999998254,
+   "code": 0,
+   "log": "** Note: 236ns+0: TEST REUSSI\n   Process\u001b[0m :tb_detect_1234:_p1 at \u001b]8;;file:///work/all.vhd#54\u0007all.vhd:54\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex14",
+   "first": 64.59999999997672,
+   "warm": 65.4999999999709,
+   "code": 0,
+   "log": "** Note: 236ns+0: TEST REUSSI\n   Process\u001b[0m :tb_detect_1234_rec:_p1 at \u001b]8;;file:///work/all.vhd#54\u0007all.vhd:54\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ex15",
+   "first": 105.70000000001164,
+   "warm": 106.94999999998254,
+   "code": 0,
+   "log": "\u001b[33m** Warning:\u001b[0m 0ms+0: NUMERIC_STD.TO_INTEGER: metavalue detected, returning 0\n   Function\u001b[0m TO_INTEGER [UNRESOLVED_UNSIGNED return NATURAL] at lib/ieee.08/numeric_std-body.vhdl:3024\n   Process\u001b[0m :tb_td4_ex15:dut:aff:_p0 at \u001b]8;;file:///work/all.vhd#37\u0007all.vhd:37\u001b]8;;\u0007\n** Note: 239ns+0: TEST REUSSI\n   Process\u001b[0m :tb_td4_ex15:_p1 at \u001b]8;;file:///work/all.vhd#149\u0007all.vhd:149\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-seq",
+   "first": 72.40000000002328,
+   "warm": 72.90000000002328,
+   "code": 0,
+   "log": "** Note: 166ns+0: TEST REUSSI\n   Process\u001b[0m :tb_seq_1011001:_p1 at \u001b]8;;file:///work/all.vhd#81\u0007all.vhd:81\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "fpga-td4-ram",
+   "first": 114.29999999998836,
+   "warm": 64.05000000001746,
+   "code": 0,
+   "log": "** Note: arrays of composite types such as RAM_TYPE are not dumped by default, \n         pass \u001b[1m--dump-arrays\u001b[0m to include these in the waveform dump\n** Note: 66ns+0: TEST REUSSI\n   Process\u001b[0m :tb_ram256x4:_p2 at \u001b]8;;file:///work/all.vhd#52\u0007all.vhd:52\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "tp-sram (auto stimuli)",
+   "first": 75.5,
+   "warm": 77.44999999998254,
+   "code": 0,
+   "log": "",
+   "sameAsNative": true
+  },
+  {
+   "name": "cc-led",
+   "first": 57.399999999965075,
+   "warm": 58.60000000000582,
+   "code": 0,
+   "log": "** Note: 297ns+0: TEST REUSSI : controleur de LED (3 cycles allumes, 2 \n         allumages)\n   Process\u001b[0m :tb_controleur_led:stim_process at \u001b]8;;file:///work/all.vhd#62\u0007all.vhd:62\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "cc-cpt",
+   "first": 63.70000000001164,
+   "warm": 65.5000000000291,
+   "code": 0,
+   "log": "** Note: 437ns+0: TEST REUSSI : compteur conditionnel (4 increments, COUNT = 4)\n   Process\u001b[0m :tb_compteur_cond:stim_process at \u001b]8;;file:///work/all.vhd#60\u0007all.vhd:60\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "cc26-a",
+   "first": 67.89999999996508,
+   "warm": 87.10000000000582,
+   "code": 0,
+   "log": "** Note: 89ns+0: TEST REUSSI\n   Process\u001b[0m :tb_cc26_a:_p1 at \u001b]8;;file:///work/all.vhd#52\u0007all.vhd:52\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "cc26-b",
+   "first": 57.70000000001164,
+   "warm": 62.39999999999418,
+   "code": 0,
+   "log": "** Note: 136ns+0: TEST REUSSI\n   Process\u001b[0m :tb_cc26_b:_p1 at \u001b]8;;file:///work/all.vhd#63\u0007all.vhd:63\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "ef23-ex2a",
+   "first": 56.5,
+   "warm": 50.55000000001746,
+   "code": 0,
+   "log": "** Note: 63ns+0: TEST REUSSI\n   Process\u001b[0m :tb_ef23_exo2:_p1 at \u001b]8;;file:///work/all.vhd#53\u0007all.vhd:53\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "ef23-ex2b",
+   "first": 95.90000000002328,
+   "warm": 92.64999999999418,
+   "code": 0,
+   "log": "\u001b[33m** Warning:\u001b[0m 0ms+0: NUMERIC_STD.TO_INTEGER: metavalue detected, returning 0\n   Function\u001b[0m TO_INTEGER [UNRESOLVED_UNSIGNED return NATURAL] at lib/ieee.08/numeric_std-body.vhdl:3024\n   Process\u001b[0m :tb_ef23_ex2b:dut:u2:_p0 at \u001b]8;;file:///work/all.vhd#42\u0007all.vhd:42\u001b]8;;\u0007\n** Note: 131ns+0: TEST REUSSI\n   Process\u001b[0m :tb_ef23_ex2b:_p2 at \u001b]8;;file:///work/all.vhd#95\u0007all.vhd:95\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "ef23-ex3",
+   "first": 55,
+   "warm": 65.5,
+   "code": 0,
+   "log": "** Note: 171ns+0: TEST REUSSI\n   Process\u001b[0m :tb_ef23_exo3:_p1 at \u001b]8;;file:///work/all.vhd#55\u0007all.vhd:55\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "ef26-ex2",
+   "first": 85.30000000004657,
+   "warm": 112.44999999998254,
+   "code": 0,
+   "log": "** Note: 80ns+0: TEST REUSSI\n   Process\u001b[0m :tb_ef26_vote:_p0 at \u001b]8;;file:///work/all.vhd#36\u0007all.vhd:36\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "ef26-ex3",
+   "first": 65.10000000003492,
+   "warm": 64.89999999999418,
+   "code": 0,
+   "log": "** Note: 129ns+0: TEST REUSSI\n   Process\u001b[0m :tb_ef26_led:_p1 at \u001b]8;;file:///work/all.vhd#71\u0007all.vhd:71\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "ef26-ex4",
+   "first": 57.90000000002328,
+   "warm": 57.15000000002328,
+   "code": 0,
+   "log": "** Note: 139ns+0: TEST REUSSI\n   Process\u001b[0m :tb_ef26_cv:_p1 at \u001b]8;;file:///work/all.vhd#46\u0007all.vhd:46\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "ef26-pb",
+   "first": 56.5,
+   "warm": 56.75,
+   "code": 0,
+   "log": "** Note: 169ns+0: TEST REUSSI\n   Process\u001b[0m :tb_ef26_tri:_p1 at \u001b]8;;file:///work/all.vhd#94\u0007all.vhd:94\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "01_delta.vhd",
+   "first": 47.29999999998836,
+   "warm": 42.35000000000582,
+   "code": 0,
+   "log": "** Note: 5ns+3: s3 passe a 1 a 5000000 fs\n   Process\u001b[0m :tb_delta:_p6 at \u001b]8;;file:///work/all.vhd#31\u0007all.vhd:31\u001b]8;;\u0007\n** Note: 27ns+0: a='X' b='X'\n   Process\u001b[0m :tb_delta:_p6 at \u001b]8;;file:///work/all.vhd#31\u0007all.vhd:31\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "02_resolution.vhd",
+   "first": 40.59999999997672,
+   "warm": 43.35000000000582,
+   "code": 0,
+   "log": "** Note: 50ns+0: fin\n   Process\u001b[0m :tb_res:_p6 at \u001b]8;;file:///work/all.vhd#19\u0007all.vhd:19\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "03_numeric.vhd",
+   "first": 52.79999999998836,
+   "warm": 50.39999999999418,
+   "code": 0,
+   "log": "** Note: 10ns+0: i=0 p=0 ps=7808 big=3 ss=-32\n   Process\u001b[0m :tb_num:_p10 at \u001b]8;;file:///work/all.vhd#27\u0007all.vhd:27\u001b]8;;\u0007\n** Note: 20ns+0: i=1 p=63 ps=6655 big=16 ss=-31\n   Process\u001b[0m :tb_num:_p10 at \u001b]8;;file:///work/all.vhd#27\u0007all.vhd:27\u001b]8;;\u0007\n** Note: 30ns+0: i=2 p=2600 ps=-3672 big=213 ss=18\n   Process\u001b[0m :tb_num:_p10 at \u001b]8;;file:///work/all.vhd#27\u0007all.vhd:27\u001b]8;;\u0007\n** Note: 40ns+0: i=3 p=5",
+   "sameAsNative": true
+  },
+  {
+   "name": "04_hier.vhd",
+   "first": 144.29999999998836,
+   "warm": 86.25,
+   "code": 0,
+   "log": "** Note: 80ns+0: ok\n   Process\u001b[0m :tb_hier:_p0 at \u001b]8;;file:///work/all.vhd#35\u0007all.vhd:35\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "05_loops.vhd",
+   "first": 52,
+   "warm": 48.25,
+   "code": 0,
+   "log": "** Note: 0ms+0: acc=1101\n   Process\u001b[0m :tb_loops:_p3 at \u001b]8;;file:///work/all.vhd#40\u0007all.vhd:40\u001b]8;;\u0007\n** Note: 5ns+0: n=0 ones=5 first1=0 cls=00\n   Process\u001b[0m :tb_loops:_p3 at \u001b]8;;file:///work/all.vhd#40\u0007all.vhd:40\u001b]8;;\u0007\n** Note: 10ns+0: n=1 ones=7 first1=1 cls=01\n   Process\u001b[0m :tb_loops:_p3 at \u001b]8;;file:///work/all.vhd#40\u0007all.vhd:40\u001b]8;;\u0007\n** Note: 15ns+0: n=2 ones=3 first1=0 cls=01\n   Process",
+   "sameAsNative": true
+  },
+  {
+   "name": "06_fsm_timing.vhd",
+   "first": 52,
+   "warm": 49,
+   "code": 0,
+   "log": "** Note: 60ns+2: fin a 60000000 fs, fin'last_value='0'\n   Process\u001b[0m :tb_fsm:_p5 at \u001b]8;;file:///work/all.vhd#28\u0007all.vhd:28\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "07_types.vhd",
+   "first": 43.5,
+   "warm": 50.10000000000582,
+   "code": 0,
+   "log": "** Note: 10ns+0: 0 -> 1000000 w=1000000111110001 flags=1000 ok=false\n   Process\u001b[0m :tb_types:_p4 at \u001b]8;;file:///work/all.vhd#19\u0007all.vhd:19\u001b]8;;\u0007\n** Note: 20ns+0: 1 -> 1111001 w=1111001111110001 flags=1010 ok=false\n   Process\u001b[0m :tb_types:_p4 at \u001b]8;;file:///work/all.vhd#19\u0007all.vhd:19\u001b]8;;\u0007\n** Note: 30ns+0: 2 -> 0100100 w=0100100111110000 flags=1000 ok=false\n   Process\u001b[0m :tb_types:_p4 at \u001b]8;;",
+   "sameAsNative": true
+  },
+  {
+   "name": "08_slu.vhd",
+   "first": 53.29999999998836,
+   "warm": 57.79999999998836,
+   "code": 0,
+   "log": "** Note: 212ns+0: q=8\n   Process\u001b[0m :tb_slu:_p1 at \u001b]8;;file:///work/all.vhd#27\u0007all.vhd:27\u001b]8;;\u0007",
+   "sameAsNative": true
+  },
+  {
+   "name": "09_context.vhd",
+   "first": 38.600000000034925,
+   "warm": 37.54999999998836,
+   "code": 1,
+   "log": "\u001b[31m** Error:\u001b[0m no visible declaration for STD_LOGIC\n \u001b[34m  > \u001b[0m\u001b]8;;file:///work/all.vhd#8\u0007all.vhd:8\u001b]8;;\u0007\n  \u001b[34m |\u001b[0m\n \u001b[34m8 |\u001b[0m \u001b[36m  signal a, y : std_logic := '0';\u001b[0m\n  \u001b[34m |\u001b[0m \u001b[32m                ^^^^^^^^^\u001b[0m",
+   "sameAsNative": true
+  },
+  {
+   "name": "10_sens_index.vhd",
+   "first": 37,
+   "warm": 39.14999999999418,
+   "code": 0,
+   "log": "** Note: 0ms+0: v(2) : '0'\n   Process\u001b[0m :tb_sens_index:_p0 at \u001b]8;;file:///work/all.vhd#9\u0007all.vhd:9\u001b]8;;\u0007\n** Note: 1ns+1: v(0) : '1'\n   Process\u001b[0m :tb_sens_index:_p2 at \u001b]8;;file:///work/all.vhd#16\u0007all.vhd:16\u001b]8;;\u0007\n** Note: 2ns+1: v(2) : '1'\n   Process\u001b[0m :tb_sens_index:_p0 at \u001b]8;;file:///work/all.vhd#9\u0007all.vhd:9\u001b]8;;\u0007\n** Note: 3ns+1: v(2) : '0'\n   Process\u001b[0m :tb_sens_index:_p0 at \u001b]8;;file:",
+   "sameAsNative": true
+  },
+  {
+   "name": "11_const_init.vhd",
+   "first": 60.79999999998836,
+   "warm": 42.10000000000582,
+   "code": 0,
+   "log": "** Note: 0ms+0: C = 5\n   Process\u001b[0m :tb_const_init:_p0 at \u001b]8;;file:///work/all.vhd#14\u0007all.vhd:14\u001b]8;;\u0007\n** Note: 0ms+0: K = 5\n   Process\u001b[0m :tb_const_init:_p0 at \u001b]8;;file:///work/all.vhd#14\u0007all.vhd:14\u001b]8;;\u0007\n** Note: 0ms+0: S = -3\n   Process\u001b[0m :tb_const_init:_p0 at \u001b]8;;file:///work/all.vhd#14\u0007all.vhd:14\u001b]8;;\u0007\n** Note: 0ms+0: cnt = 9\n   Process\u001b[0m :tb_const_init:_p0 at \u001b]8;;file:///work/all.v",
+   "sameAsNative": true
+  },
+  {
+   "name": "12_logic_mix.vhd",
+   "first": 37.20000000001164,
+   "warm": 35.70000000001164,
+   "code": 0,
+   "log": "",
+   "sameAsNative": true
+  },
+  {
+   "name": "13_strings_stop.vhd",
+   "first": 44,
+   "warm": 52.54999999998836,
+   "code": 0,
+   "log": "** Note: 0ms+0: x = ED / 355\n   Process\u001b[0m :tb_strings_stop:_p0 at \u001b]8;;file:///work/all.vhd#9\u0007all.vhd:9\u001b]8;;\u0007\n** Note: 0ms+0: 7 bits : 53 / 123\n   Process\u001b[0m :tb_strings_stop:_p0 at \u001b]8;;file:///work/all.vhd#9\u0007all.vhd:9\u001b]8;;\u0007\n** Note: 0ms+0: s - 1 = 4\n   Process\u001b[0m :tb_strings_stop:_p0 at \u001b]8;;file:///work/all.vhd#9\u0007all.vhd:9\u001b]8;;\u0007\n** Note: 4ns+0: Z : ZZ\n   Process\u001b[0m :tb_strings_stop:_p0 at ",
+   "sameAsNative": true
+  }
+ ]
+}
