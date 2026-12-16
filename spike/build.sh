@@ -53,7 +53,7 @@ D="$WORK/nvc-wasm/build/wasm-deps"
   -rdynamic -o "$WORK/out/mod/nvc.mjs" src/nvc.o lib/libnvc.a lib/libthirdparty.a -L"$D/lib" -lffi -lzstd)
 
 # 6. VHDL-2008 standard libraries packed into one file
-node "$HERE/pack-libs.mjs" "$WORK/out/lib" "$WORK/out/mod/libs-08.pack" std.08 ieee.08 nvc.08
+node "$HERE/../build/pack-libs.mjs" "$WORK/out/lib" "$WORK/out/mod/libs-08.pack" std.08 ieee.08 nvc.08
 
 echo "built in $WORK/out"
 ls -la "$WORK/out" "$WORK/out/mod"

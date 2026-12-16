@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# WHDL: build NVC for WebAssembly (single-threaded, interpreter only).
+#
+#   build/build.sh                      # NVC from the third_party/nvc submodule, output in _build/
+#   NVC_SRC=/path/to/nvc OUT=/tmp/w build/build.sh
+#
+# Needs: git, node >= 22, python3, autoconf, automake, flex, bison, pkg-config, make, curl.
+# Uses the active emsdk if emcc is on PATH, otherwise installs EMSDK_VERSION into $OUT/emsdk.
+#
+# Output in $OUT/dist:
+#   nvc, nvc.wasm           CLI for Node (NODERAWFS): node nvc -L lib --std=2008 -a x.vhd -e top -r
+#   lib/                    compiled standard libraries (std, ieee, nvc for 1993 / 2008 / 2019)
+#   mod/nvc.mjs, nvc.wasm   ES module factory (in-memory FS) for browsers, workers and Node
+#   mod/libs-{93,08,19}.pack  the libraries of one standard, packed into one file
+set -euo pipefail
+
+EMSDK_VERSION="${EMSDK_VERSION:-7.0.5}"
+ZLIB_TAG=v1.4                     # must match emscripten's zlib port version
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/.." && pwd)"
+NVC_SRC="$(cd "${NVC_SRC:-$ROOT/third_party/nvc}" && pwd)"
+OUT="$(mkdir -p "${OUT:-$ROOT/_build}" && cd "${OUT:-$ROOT/_build}" && pwd)"
+PATCH="$HERE/patches/nvc-wasm.patch"
+JOBS="${JOBS:-$(nproc)}"
+
+step() { echo "[$1] $2"; }
+
+# 1. toolchain
+if ! command -v emcc > /dev/null 2>&1; then
+  step 1 "installing emsdk $EMSDK_VERSION"
+  [ -d "$OUT/emsdk" ] || git clone -q --depth 1 https://github.com/emscripten-core/emsdk.git "$OUT/emsdk"
+  (cd "$OUT/emsdk" && ./emsdk install "$EMSDK_VERSION" && ./emsdk activate "$EMSDK_VERSION") > "$OUT/emsdk.log"
+  # shellcheck disable=SC1091
+  source "$OUT/emsdk/emsdk_env.sh" > /dev/null
+else
+  step 1 "using $(emcc --version | head -1)"
+fi
+
+# 2. emscripten's zlib port fetches a GitHub archive URL; where that is blocked, seed the port cache from git
+PORTS="$(em-config CACHE)/ports"
+if [ ! -f "$PORTS/zlib/.emscripten_url" ]; then
+  step 2 "seeding emscripten zlib port from git"
+  rm -rf "$OUT/zlib-src" && git clone -q --depth 1 --branch "$ZLIB_TAG" https://github.com/madler/zlib "$OUT/zlib-src"
+  mkdir -p "$PORTS/zlib" && rm -rf "$PORTS/zlib/zlib-${ZLIB_TAG#v}"
+  cp -r "$OUT/zlib-src" "$PORTS/zlib/zlib-${ZLIB_TAG#v}" && rm -rf "$PORTS/zlib/zlib-${ZLIB_TAG#v}/.git"
+  echo "https://github.com/madler/zlib/archive/refs/tags/$ZLIB_TAG.tar.gz" > "$PORTS/zlib/.emscripten_url"
+else
+  step 2 "zlib port ready"
+fi
+
+# 3. patch NVC (idempotent)
+[ -f "$NVC_SRC/configure.ac" ] || { echo "error: no NVC sources in $NVC_SRC (git submodule update --init?)" >&2; exit 1; }
+if git -C "$NVC_SRC" apply --check --reverse "$PATCH" > /dev/null 2>&1; then
+  step 3 "patch already applied to $NVC_SRC"
+else
+  step 3 "applying $(basename "$PATCH") to $NVC_SRC"
+  git -C "$NVC_SRC" apply "$PATCH"
+fi
+"$HERE/scripts/gen_wasm_symtab.sh" "$NVC_SRC" > /dev/null
+
+# 4. wasm dependencies: real libzstd, stub libffi
+step 4 "dependencies"
+PREFIX="$OUT/deps" WORK="$OUT/deps-src" "$HERE/scripts/build_deps.sh" > "$OUT/deps.log" 2>&1 || { tail "$OUT/deps.log"; exit 1; }
+
+# 5. configure (once)
+B="$OUT/nvc"
+if [ ! -f "$B/Makefile" ]; then
+  step 5 "configuring NVC for wasm32-emscripten"
+  (cd "$NVC_SRC" && autoreconf --force --install -I m4 > /dev/null 2>&1)
+  mkdir -p "$B" && cd "$B"
+  D="$OUT/deps"
+  # Non-empty PTHREAD_* make AX_PTHREAD accept Emscripten's pthread stubs instead of adding -pthread.
+  # The default 64 KB stack is too small for deeply recursive designs; 4 MB is enough.
+  PTHREAD_CFLAGS="-DNVC_WASM_NO_THREADS" PTHREAD_LIBS=" " \
+  zlib_CFLAGS="-sUSE_ZLIB=1" zlib_LIBS="-sUSE_ZLIB=1" \
+  libffi_CFLAGS="-I$D/include" libffi_LIBS="-L$D/lib -lffi" \
+  libzstd_CFLAGS="-I$D/include" libzstd_LIBS="-L$D/lib -lzstd" \
+  ac_cv_func_fpurge=no ac_cv_func_gettid=no ac_cv_func_tcgetwinsize=no \
+  emconfigure "$NVC_SRC/configure" \
+    --disable-llvm --without-system-cc --disable-lto \
+    --host=wasm32-unknown-emscripten \
+    CFLAGS="-O2 -sUSE_ZLIB=1" \
+    LDFLAGS="-sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB -sMAXIMUM_MEMORY=2GB -sSTACK_SIZE=4MB -sNODERAWFS=1 -sEXIT_RUNTIME=1" \
+    > "$OUT/configure.log" 2>&1 || { tail -20 "$OUT/configure.log"; exit 1; }
+else
+  step 5 "already configured"
+fi
+
+# 6. build the compiler in parallel, then the standard libraries serially: under NODERAWFS flock() is a no-op,
+#    so parallel library builds corrupt the work library _index files
+step 6 "building nvc.wasm and the standard libraries"
+cd "$B"
+BUILT_SOURCES=$(make -s -f Makefile -f <(printf 'print-built-sources:\n\t@echo $(BUILT_SOURCES)\n') print-built-sources)
+# shellcheck disable=SC2086
+emmake make -j"$JOBS" $BUILT_SOURCES bin/nvc > "$OUT/make.log" 2>&1 || { grep -E "error|Error" "$OUT/make.log" | head -30; exit 1; }
+emmake make -j1 >> "$OUT/make.log" 2>&1 || { tail -30 "$OUT/make.log"; exit 1; }
+
+# 7. CLI and libraries
+DIST="$OUT/dist"
+rm -rf "$DIST" && mkdir -p "$DIST/mod"
+cp bin/nvc bin/nvc.wasm "$DIST/"
+mkdir -p "$DIST/lib"
+for d in lib/*/; do d=${d%/}; [ -f "$d/_index" ] && cp -r "$d" "$DIST/lib/"; done
+
+# 8. ES module factory: fresh instance per job, in-memory FS, web + worker + node
+step 7 "linking the ES module variant"
+D="$OUT/deps"
+emcc -O2 -sUSE_ZLIB=1 -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB -sMAXIMUM_MEMORY=2GB -sSTACK_SIZE=4MB \
+  -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createNvc -sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -sFORCE_FILESYSTEM=1 \
+  -sENVIRONMENT=web,worker,node -sEXPORTED_RUNTIME_METHODS=callMain,FS \
+  -rdynamic -o "$DIST/mod/nvc.mjs" src/nvc.o lib/libnvc.a lib/libthirdparty.a -L"$D/lib" -lffi -lzstd
+
+# 9. library packs, one per standard
+node "$HERE/pack-libs.mjs" "$DIST/lib" "$DIST/mod/libs-93.pack" std ieee nvc
+node "$HERE/pack-libs.mjs" "$DIST/lib" "$DIST/mod/libs-08.pack" std.08 ieee.08 nvc.08
+node "$HERE/pack-libs.mjs" "$DIST/lib" "$DIST/mod/libs-19.pack" std.19 ieee.19 nvc.19
+
+echo "built: $DIST  (NVC $(git -C "$NVC_SRC" rev-parse --short HEAD))"

@@ -1,0 +1,1645 @@
+diff --git a/lib/nvc/polyfill.vhd b/lib/nvc/polyfill.vhd
+index abbd0c9..edb3849 100644
+--- a/lib/nvc/polyfill.vhd
++++ b/lib/nvc/polyfill.vhd
+@@ -34,7 +34,7 @@ package polyfill is
+     function minimum (x, y : integer) return integer;
+ 
+     attribute foreign of to_hstring [bit_vector return string] : function
+-        is "INTERNAL _pollyfil_to_hstring_bit_vec";
++        is "INTERNAL _polyfill_to_hstring_bit_vec";
+     attribute foreign of to_ostring [bit_vector return string] : function
+         is "INTERNAL _polyfill_to_ostring_bit_vec";
+     attribute foreign of to_string [real, string return string] : function
+diff --git a/src/jit/Makemodule.am b/src/jit/Makemodule.am
+index 22e7c6d..2f41bac 100644
+--- a/src/jit/Makemodule.am
++++ b/src/jit/Makemodule.am
+@@ -14,7 +14,8 @@ lib_libnvc_a_SOURCES += \
+ 	src/jit/jit-layout.h \
+ 	src/jit/jit-layout.c \
+ 	src/jit/jit-intrin.c \
+-	src/jit/jit-tramp.c
++	src/jit/jit-tramp.c \
++	src/jit/wasm_symtab.c
+ 
+ if ARCH_X86_64
+ lib_libnvc_a_SOURCES += src/jit/jit-x86.c
+diff --git a/src/jit/jit-code.c b/src/jit/jit-code.c
+index 53d16bb..e9a4d1e 100644
+--- a/src/jit/jit-code.c
++++ b/src/jit/jit-code.c
+@@ -649,7 +649,9 @@ void code_blob_finalise(code_blob_t *blob, jit_entry_fn_t *entry)
+       nvc_printf("$$\n");
+    }
+ 
++#ifndef __wasm__
+    __builtin___clear_cache((char *)span->base, (char *)blob->wptr);
++#endif
+ 
+    thread_wx_mode(WX_EXECUTE);
+ 
+@@ -921,9 +923,11 @@ static void *code_emit_trampoline(code_blob_t *blob, void *dest)
+       0x4e800420,                              // BCTR
+    };
+ #else
++   (void)blob; (void)dest;
+    should_not_reach_here();
+ #endif
+ 
++#if defined ARCH_X86_64 || defined ARCH_ARM64 || defined ARCH_PPC64
+    void *prev = memmem(blob->veneers, blob->wptr - blob->veneers,
+                        veneer, sizeof(veneer));
+    if (prev != NULL)
+@@ -935,6 +939,7 @@ static void *code_emit_trampoline(code_blob_t *blob, void *dest)
+       code_blob_emit(blob, (const uint8_t *)veneer, sizeof(veneer));
+       return addr;
+    }
++#endif
+ }
+ 
+ #if !defined __MINGW32__ && !defined __APPLE__
+diff --git a/src/jit/jit-core.c b/src/jit/jit-core.c
+index 01f4b67..2ed26a6 100644
+--- a/src/jit/jit-core.c
++++ b/src/jit/jit-core.c
+@@ -387,10 +387,10 @@ void *jit_link(jit_t *j, jit_handle_t handle)
+    jit_fill_irbuf(f);
+ 
+    tlab_t tlab = jit_null_tlab(j);
+-   jit_scalar_t p1 = { .pointer = NULL }, p2 = p1, result;
++   jit_scalar_t p1 = { .integer = (uintptr_t)(NULL) }, p2 = p1, result;
+    if (!jit_fastcall(j, f->handle, &result, p1, p2, &tlab)) {
+       error_at(&(f->object->loc), "failed to initialise %s", istr(f->name));
+-      result.pointer = NULL;
++      result.integer = (uintptr_t)(NULL);
+    }
+    else if (result.pointer == NULL)
+       fatal_trace("link %s returned NULL", istr(f->name));
+@@ -618,13 +618,13 @@ static void jit_unpack_args(jit_func_t *f, jit_scalar_t *args, va_list ap)
+    for (int i = 1; ffi_spec_has(f->spec, i); i++) {
+       switch (ffi_spec_get(f->spec, i)) {
+       case FFI_POINTER:
+-         args[wptr++].pointer = va_arg(ap, void *);
++         args[wptr++].integer = (uintptr_t)va_arg(ap, void *);
+          break;
+       case FFI_FLOAT:
+          args[wptr++].real = va_arg(ap, double);
+          break;
+       case FFI_UARRAY:
+-         args[wptr++].pointer = va_arg(ap, void *);
++         args[wptr++].integer = (uintptr_t)va_arg(ap, void *);
+          args[wptr++].integer = va_arg(ap, int32_t);
+          args[wptr++].integer = va_arg(ap, int32_t);
+          break;
+@@ -753,7 +753,7 @@ void *jit_call_thunk(jit_t *j, vcode_unit_t unit, void *context,
+    mir_unit_free(mu);
+ 
+    jit_scalar_t args[JIT_MAX_ARGS];
+-   args[0].pointer = context;
++   args[0].integer = (uintptr_t)(context);
+ 
+    tlab_t tlab = jit_null_tlab(j);
+ 
+@@ -780,7 +780,7 @@ void *jit_call_thunk2(jit_t *j, mir_unit_t *mu, void *context,
+    jit_irgen(f, mu);
+ 
+    jit_scalar_t args[JIT_MAX_ARGS];
+-   args[0].pointer = context;
++   args[0].integer = (uintptr_t)(context);
+ 
+    tlab_t tlab = jit_null_tlab(j);
+ 
+diff --git a/src/jit/jit-exits.c b/src/jit/jit-exits.c
+index c40a2c8..91d7ff8 100644
+--- a/src/jit/jit-exits.c
++++ b/src/jit/jit-exits.c
+@@ -439,7 +439,7 @@ void __nvc_do_exit(jit_exit_t which, jit_anchor_t *anchor, jit_scalar_t *args,
+          int32_t      offset = args[5].integer;
+          bool         scalar = args[6].integer;
+ 
+-         args[0].pointer = x_init_signal(count, size, value, scalar,
++         args[0].integer = (uintptr_t)x_init_signal(count, size, value, scalar,
+                                          flags, where, offset);
+       }
+       break;
+@@ -899,7 +899,7 @@ void __nvc_do_exit(jit_exit_t which, jit_anchor_t *anchor, jit_scalar_t *args,
+          int32_t       offset = args[1].integer;
+          int32_t       count  = args[2].integer;
+ 
+-         args[0].pointer = x_driving_value(shared, offset, count);
++         args[0].integer = (uintptr_t)(x_driving_value(shared, offset, count));
+       }
+       break;
+ 
+@@ -958,7 +958,7 @@ void __nvc_do_exit(jit_exit_t which, jit_anchor_t *anchor, jit_scalar_t *args,
+          jit_scalar_t  value   = args[1];
+          tree_t        where   = args[2].pointer;
+ 
+-         args[0].pointer = x_reflect_value(context, value, where, args + 3);
++         args[0].integer = (uintptr_t)(x_reflect_value(context, value, where, args + 3));
+       }
+       break;
+ 
+@@ -967,7 +967,7 @@ void __nvc_do_exit(jit_exit_t which, jit_anchor_t *anchor, jit_scalar_t *args,
+          void   *context = args[0].pointer;
+          tree_t  where   = args[1].pointer;
+ 
+-         args[0].pointer = x_reflect_subtype(context, where, args + 2);
++         args[0].integer = (uintptr_t)(x_reflect_subtype(context, where, args + 2));
+       }
+       break;
+ 
+@@ -976,7 +976,7 @@ void __nvc_do_exit(jit_exit_t which, jit_anchor_t *anchor, jit_scalar_t *args,
+          jit_handle_t handle = args[0].integer;
+          unsigned     nargs  = args[1].integer;
+ 
+-         args[0].pointer = x_function_trigger(handle, nargs, args + 2);
++         args[0].integer = (uintptr_t)(x_function_trigger(handle, nargs, args + 2));
+       }
+       break;
+ 
+@@ -985,7 +985,7 @@ void __nvc_do_exit(jit_exit_t which, jit_anchor_t *anchor, jit_scalar_t *args,
+          void *left  = args[0].pointer;
+          void *right = args[1].pointer;
+ 
+-         args[0].pointer = x_or_trigger(left, right);
++         args[0].integer = (uintptr_t)(x_or_trigger(left, right));
+       }
+       break;
+ 
+@@ -995,7 +995,7 @@ void __nvc_do_exit(jit_exit_t which, jit_anchor_t *anchor, jit_scalar_t *args,
+          int32_t       offset = args[1].integer;
+          int64_t       right  = args[2].integer;
+ 
+-         args[0].pointer = x_cmp_trigger(shared, offset, right);
++         args[0].integer = (uintptr_t)(x_cmp_trigger(shared, offset, right));
+       }
+       break;
+ 
+@@ -1005,7 +1005,7 @@ void __nvc_do_exit(jit_exit_t which, jit_anchor_t *anchor, jit_scalar_t *args,
+          int32_t       offset = args[1].integer;
+          int32_t       count  = args[2].integer;
+ 
+-         args[0].pointer = x_level_trigger(shared, offset, count);
++         args[0].integer = (uintptr_t)(x_level_trigger(shared, offset, count));
+       }
+       break;
+ 
+@@ -1059,7 +1059,7 @@ void __nvc_do_exit(jit_exit_t which, jit_anchor_t *anchor, jit_scalar_t *args,
+    case JIT_EXIT_GET_COUNTERS:
+       {
+          jit_handle_t handle = args[0].integer;
+-         args[0].pointer = x_get_counters(handle);
++         args[0].integer = (uintptr_t)(x_get_counters(handle));
+       }
+       break;
+ 
+@@ -1328,8 +1328,8 @@ void __nvc_vec4op(jit_vec_op_t op, jit_anchor_t *anchor, jit_scalar_t *args,
+             bresult[nwords - 1] &= mask;
+          }
+ 
+-         args[0].pointer = aresult;
+-         args[1].pointer = bresult;
++         args[0].integer = (uintptr_t)(aresult);
++         args[1].integer = (uintptr_t)(bresult);
+       }
+       break;
+    case JIT_VEC_INSERT:
+@@ -1389,8 +1389,8 @@ void __nvc_vec4op(jit_vec_op_t op, jit_anchor_t *anchor, jit_scalar_t *args,
+             }
+          }
+ 
+-         args[0].pointer = aresult;
+-         args[1].pointer = bresult;
++         args[0].integer = (uintptr_t)(aresult);
++         args[1].integer = (uintptr_t)(bresult);
+       }
+       break;
+    case JIT_VEC_EXTRACT:
+@@ -1453,8 +1453,8 @@ void __nvc_vec4op(jit_vec_op_t op, jit_anchor_t *anchor, jit_scalar_t *args,
+                }
+             }
+ 
+-            args[0].pointer = aresult;
+-            args[1].pointer = bresult;
++            args[0].integer = (uintptr_t)(aresult);
++            args[1].integer = (uintptr_t)(bresult);
+          }
+       }
+       break;
+@@ -1491,8 +1491,8 @@ void __nvc_vec4op(jit_vec_op_t op, jit_anchor_t *anchor, jit_scalar_t *args,
+             }
+          }
+ 
+-         args[0].pointer = aresult;
+-         args[1].pointer = bresult;
++         args[0].integer = (uintptr_t)(aresult);
++         args[1].integer = (uintptr_t)(bresult);
+       }
+       break;
+    default:
+@@ -1506,8 +1506,8 @@ void __nvc_vec4op(jit_vec_op_t op, jit_anchor_t *anchor, jit_scalar_t *args,
+             memcpy(aresult, args[0].pointer, nwords * sizeof(uint64_t));
+             memcpy(bresult, args[1].pointer, nwords * sizeof(uint64_t));
+ 
+-            args[0].pointer = aresult;
+-            args[1].pointer = bresult;
++            args[0].integer = (uintptr_t)(aresult);
++            args[1].integer = (uintptr_t)(bresult);
+ 
+             a2 = args[2].pointer;
+             b2 = args[3].pointer;
+@@ -1655,8 +1655,8 @@ void __nvc_pack(const uint8_t *src, int32_t size, jit_scalar_t *args)
+          bbits[pos / 64] |= (uint64_t)((src[i] >> 1) & 1) << (pos % 64);
+       }
+ 
+-      args[0].pointer = abits;
+-      args[1].pointer = bbits;
++      args[0].integer = (uintptr_t)(abits);
++      args[1].integer = (uintptr_t)(bbits);
+    }
+    else {
+       uint64_t abits = 0, bbits = 0;
+diff --git a/src/jit/jit-ffi.c b/src/jit/jit-ffi.c
+index 250df28..0950b62 100644
+--- a/src/jit/jit-ffi.c
++++ b/src/jit/jit-ffi.c
+@@ -86,7 +86,7 @@ void ffi_return_string(const char *str, jit_scalar_t *args, tlab_t *tlab)
+    void *mem = tlab_alloc(tlab, len);
+    memcpy(mem, str, len);
+ 
+-   args[0].pointer = mem;
++   args[0].integer = (uintptr_t)(mem);
+    args[1].integer = 1;
+    args[2].integer = len;
+ }
+@@ -122,6 +122,8 @@ static jit_dll_t *ffi_load_exe(void)
+    HMODULE exe_handle = GetModuleHandle(NULL);
+    if (exe_handle == NULL)
+       fatal("failed to get handle to main process");
++#elif defined __EMSCRIPTEN__
++   void *exe_handle = (void *)1;   // sentinel; wasm has no runtime symbol table
+ #else
+    void *exe_handle = dlopen(NULL, RTLD_NOW);
+    if (exe_handle == NULL)
+@@ -227,6 +229,9 @@ jit_dll_t *ffi_load_dll(const char *path)
+    HMODULE handle = LoadLibrary(abs);
+    if (handle == NULL)
+       fatal_win32("failed to load %s", abs);
++#elif defined __EMSCRIPTEN__
++   fatal("loading shared library %s is not supported in the wasm build", abs);
++   void *handle = NULL;
+ #else
+    void *handle = dlopen(abs, RTLD_LAZY);
+    if (handle == NULL)
+@@ -250,6 +255,8 @@ void ffi_unload_dll(jit_dll_t *dll)
+ {
+ #ifdef __MINGW32__
+    FreeLibrary(dll->handle);
++#elif defined __EMSCRIPTEN__
++   // no-op; we never really loaded anything
+ #else
+    dlclose(dll->handle);
+ #endif
+@@ -280,6 +287,10 @@ void *ffi_find_symbol(jit_dll_t *dll, const char *name)
+    else {
+ #ifdef __MINGW32__
+       return (void *)(uintptr_t)GetProcAddress(dll->handle, name);
++#elif defined __EMSCRIPTEN__
++      (void)dll;
++      extern void *nvc_wasm_dlsym(const char *);
++      return nvc_wasm_dlsym(name);
+ #else
+       return dlsym(dll->handle, name);
+ #endif
+diff --git a/src/jit/jit-ffi.h b/src/jit/jit-ffi.h
+index 55c00e9..ca1486c 100644
+--- a/src/jit/jit-ffi.h
++++ b/src/jit/jit-ffi.h
+@@ -65,6 +65,14 @@ typedef struct _ffi_uarray {
+    ffi_dim_t  dims[1];   // Flexible member
+ } ffi_uarray_t;
+ 
++// Size of a pointer slot inside composite values in JIT memory (uarray
++// headers, signal references, resolution records).  Fixed at eight bytes
++// so the layout is the same on 32-bit hosts such as wasm32 and matches
++// the C structure above where the 64-bit dimensions follow the pointer.
++#define JIT_SLOT_SIZE 8
++
++STATIC_ASSERT(offsetof(ffi_uarray_t, dims) == JIT_SLOT_SIZE);
++
+ #define ffi_array_length(d1) ((d1) ^ ((d1) >> 63))
+ #define ffi_array_right(d0, d1) ((d0 + d1) + (d1 < 0 ? 2 : -1))
+ #define ffi_array_dir(d1) (d1 < 0)
+diff --git a/src/jit/jit-interp.c b/src/jit/jit-interp.c
+index d9e0fe6..f90641f 100644
+--- a/src/jit/jit-interp.c
++++ b/src/jit/jit-interp.c
+@@ -210,17 +210,17 @@ static inline jit_scalar_t interp_get_scalar(jit_interp_t *state,
+    case JIT_VALUE_HANDLE:
+       return (jit_scalar_t){ .integer = value.handle };
+    case JIT_VALUE_LOCUS:
+-      return (jit_scalar_t){ .pointer = value.locus };
++      return (jit_scalar_t){ .integer = (uintptr_t)(value.locus) };
+    case JIT_ADDR_CPOOL:
+       JIT_ASSERT(value.int64 >= 0 && value.int64 <= state->func->cpoolsz);
+-      return (jit_scalar_t){ .pointer = state->func->cpool + value.int64 };
++      return (jit_scalar_t){ .integer = (uintptr_t)(state->func->cpool + value.int64) };
+    case JIT_ADDR_REG:
+       JIT_ASSERT(value.reg < state->func->nregs);
+       return (jit_scalar_t){
+-         .pointer = state->regs[value.reg].pointer + value.disp
++         .integer = (uintptr_t)(state->regs[value.reg].pointer + value.disp)
+       };
+    case JIT_ADDR_ABS:
+-      return (jit_scalar_t){ .pointer = (void *)(intptr_t)value.int64 };
++      return (jit_scalar_t){ .integer = (uintptr_t)((void *)(intptr_t)value.int64) };
+    default:
+       CANNOT_HANDLE(value);
+    }
+@@ -714,7 +714,7 @@ static void interp_fcvtns(jit_interp_t *state, jit_ir_t *ir)
+ 
+ static void interp_lea(jit_interp_t *state, jit_ir_t *ir)
+ {
+-   state->regs[ir->result].pointer = interp_get_pointer(state, ir->arg1);
++   state->regs[ir->result].integer = (uintptr_t)(interp_get_pointer(state, ir->arg1));
+ }
+ 
+ static void interp_fexp(jit_interp_t *state, jit_ir_t *ir)
+@@ -837,7 +837,7 @@ static void interp_galloc(jit_interp_t *state, jit_ir_t *ir)
+    else if (bytes == 0)
+       bytes = 1;   // Never return a NULL pointer
+ 
+-   state->regs[ir->result].pointer = mspace_alloc(state->mspace, bytes);
++   state->regs[ir->result].integer = (uintptr_t)(mspace_alloc(state->mspace, bytes));
+ 
+    thread->anchor = NULL;
+ }
+@@ -850,7 +850,7 @@ static void interp_lalloc(jit_interp_t *state, jit_ir_t *ir)
+    state->anchor->irpos = ir - state->func->irbuf;
+ 
+    const size_t bytes = interp_get_int(state, ir->arg1);
+-   state->regs[ir->result].pointer = tlab_alloc(state->tlab, bytes);
++   state->regs[ir->result].integer = (uintptr_t)(tlab_alloc(state->tlab, bytes));
+ 
+    thread->anchor = NULL;
+ }
+@@ -858,7 +858,7 @@ static void interp_lalloc(jit_interp_t *state, jit_ir_t *ir)
+ static void interp_salloc(jit_interp_t *state, jit_ir_t *ir)
+ {
+    assert(ir->arg1.int64 + ir->arg2.int64 <= state->func->framesz);
+-   state->regs[ir->result].pointer = state->frame + ir->arg1.int64;
++   state->regs[ir->result].integer = (uintptr_t)(state->frame + ir->arg1.int64);
+ }
+ 
+ static void interp_exit(jit_interp_t *state, jit_ir_t *ir)
+@@ -872,7 +872,7 @@ static void interp_getpriv(jit_interp_t *state, jit_ir_t *ir)
+    JIT_ASSERT(ir->arg1.kind == JIT_VALUE_HANDLE);
+    jit_func_t *f = jit_get_func(state->func->jit, ir->arg1.handle);
+    void *ptr = load_acquire(jit_get_privdata_ptr(state->func->jit, f));
+-   state->regs[ir->result].pointer = ptr;
++   state->regs[ir->result].integer = (uintptr_t)(ptr);
+ }
+ 
+ static void interp_putpriv(jit_interp_t *state, jit_ir_t *ir)
+diff --git a/src/jit/jit-intrin.c b/src/jit/jit-intrin.c
+index 75e03e7..4e7b842 100644
+--- a/src/jit/jit-intrin.c
++++ b/src/jit/jit-intrin.c
+@@ -369,7 +369,7 @@ static void std_to_x01_sse41(jit_func_t *func, jit_anchor_t *anchor,
+       _mm_store_si128((__m128i *)(result + pos), out);
+    }
+ 
+-   args[0].pointer = result;
++   args[0].integer = (uintptr_t)(result);
+    args[1].integer = size - 1;
+    args[2].integer = ~size;
+ }
+@@ -386,7 +386,7 @@ static void std_to_x01(jit_func_t *func, jit_anchor_t *anchor,
+    for (int i = 0; i < size; i++)
+       result[i] = cvt_to_x01[input[i]];
+ 
+-   args[0].pointer = result;
++   args[0].integer = (uintptr_t)(result);
+    args[1].integer = size - 1;
+    args[2].integer = ~size;
+ }
+@@ -456,12 +456,12 @@ static void ieee_to_01(jit_func_t *func, jit_anchor_t *anchor,
+       ieee_warn(func, anchor,
+                 "NUMERIC_STD.TO_01: null detected, returning NAU");
+ 
+-      args[0].pointer = NULL;
++      args[0].integer = (uintptr_t)(NULL);
+       args[1].integer = 0;
+       args[2].integer = -1;
+    }
+    else {
+-      args[0].pointer = __to_01(tlab, input, size, xmap);
++      args[0].integer = (uintptr_t)(__to_01(tlab, input, size, xmap));
+       args[1].integer = size - 1;
+       args[2].integer = ~size;
+    }
+@@ -518,7 +518,7 @@ static void ieee_resize_unsigned(jit_func_t *func, jit_anchor_t *anchor,
+    const int newsize = args[4].integer;
+    const uint8_t *input = args[1].pointer;
+ 
+-   args[0].pointer = __resize_unsigned(tlab, input, size, newsize);
++   args[0].integer = (uintptr_t)(__resize_unsigned(tlab, input, size, newsize));
+    args[1].integer = newsize - 1;
+    args[2].integer = ~newsize;
+ }
+@@ -530,7 +530,7 @@ static void ieee_resize_signed(jit_func_t *func, jit_anchor_t *anchor,
+    const int newsize = args[4].integer;
+    const uint8_t *input = args[1].pointer;
+ 
+-   args[0].pointer = __resize_signed(tlab, input, size, newsize);
++   args[0].integer = (uintptr_t)(__resize_signed(tlab, input, size, newsize));
+    args[1].integer = newsize - 1;
+    args[2].integer = ~newsize;
+ }
+@@ -814,7 +814,7 @@ static void ieee_plus_unsigned(jit_func_t *func, jit_anchor_t *anchor,
+    const int size = MAX(lsize, rsize);
+ 
+    if (lsize == 0 || rsize == 0) {
+-      args[0].pointer = NULL;
++      args[0].integer = (uintptr_t)(NULL);
+       args[1].integer = 0;
+       args[2].integer = -1;
+    }
+@@ -826,13 +826,13 @@ static void ieee_plus_unsigned(jit_func_t *func, jit_anchor_t *anchor,
+       right = __to_01(tlab, right, size, _X);
+ 
+       if (left[0] == _X)
+-         args[0].pointer = left;
++         args[0].integer = (uintptr_t)(left);
+       else if (right[0] == _X)
+-         args[0].pointer = right;
++         args[0].integer = (uintptr_t)(right);
+       else {
+          uint8_t *result = __tlab_alloc(tlab, size, 8);
+          (*ieee_packed_add)(left, right, size, 0, result);
+-         args[0].pointer = result;
++         args[0].integer = (uintptr_t)(result);
+       }
+ 
+       args[1].integer = size - 1;
+@@ -849,7 +849,7 @@ static void ieee_plus_unsigned_natural(jit_func_t *func, jit_anchor_t *anchor,
+    const uint64_t right = args[4].integer;
+ 
+    if (size == 0) {
+-      args[0].pointer = NULL;
++      args[0].integer = (uintptr_t)(NULL);
+       args[1].integer = 0;
+       args[2].integer = -1;
+    }
+@@ -860,10 +860,10 @@ static void ieee_plus_unsigned_natural(jit_func_t *func, jit_anchor_t *anchor,
+       left = __to_01(tlab, left, size, _X);
+ 
+       if (left[0] == _X || right == 0)
+-         args[0].pointer = left;
++         args[0].integer = (uintptr_t)(left);
+       else {
+          (*ieee_packed_add)(left, result, size, 0, result);
+-         args[0].pointer = result;
++         args[0].integer = (uintptr_t)(result);
+       }
+ 
+       args[1].integer = size - 1;
+@@ -899,7 +899,7 @@ static void ieee_plus_signed(jit_func_t *func, jit_anchor_t *anchor,
+    const int size = MAX(lsize, rsize);
+ 
+    if (lsize == 0 || rsize == 0) {
+-      args[0].pointer = NULL;
++      args[0].integer = (uintptr_t)(NULL);
+       args[1].integer = 0;
+       args[2].integer = -1;
+    }
+@@ -911,13 +911,13 @@ static void ieee_plus_signed(jit_func_t *func, jit_anchor_t *anchor,
+       right = __to_01(tlab, right, size, _X);
+ 
+       if (left[0] == _X)
+-         args[0].pointer = left;
++         args[0].integer = (uintptr_t)(left);
+       else if (right[0] == _X)
+-         args[0].pointer = right;
++         args[0].integer = (uintptr_t)(right);
+       else {
+          uint8_t *result = __tlab_alloc(tlab, size, 8);
+          (*ieee_packed_add)(left, right, size, 0, result);
+-         args[0].pointer = result;
++         args[0].integer = (uintptr_t)(result);
+       }
+ 
+       args[1].integer = size - 1;
+@@ -936,7 +936,7 @@ static void ieee_minus_unsigned(jit_func_t *func, jit_anchor_t *anchor,
+    const int size = MAX(lsize, rsize);
+ 
+    if (lsize == 0 || rsize == 0) {
+-      args[0].pointer = NULL;
++      args[0].integer = (uintptr_t)(NULL);
+       args[1].integer = 0;
+       args[2].integer = -1;
+    }
+@@ -948,14 +948,14 @@ static void ieee_minus_unsigned(jit_func_t *func, jit_anchor_t *anchor,
+       right = __to_01(tlab, right, size, _X);
+ 
+       if (left[0] == _X)
+-         args[0].pointer = left;
++         args[0].integer = (uintptr_t)(left);
+       else if (right[0] == _X)
+-         args[0].pointer = right;
++         args[0].integer = (uintptr_t)(right);
+       else {
+          uint8_t *result = __tlab_alloc(tlab, size, 8);
+          __invert_bits(right, size, result);
+          (*ieee_packed_add)(left, result, size, 1, result);
+-         args[0].pointer = result;
++         args[0].integer = (uintptr_t)(result);
+       }
+ 
+       args[1].integer = size - 1;
+@@ -974,7 +974,7 @@ static void ieee_minus_signed(jit_func_t *func, jit_anchor_t *anchor,
+    const int size = MAX(lsize, rsize);
+ 
+    if (lsize == 0 || rsize == 0) {
+-      args[0].pointer = NULL;
++      args[0].integer = (uintptr_t)(NULL);
+       args[1].integer = 0;
+       args[2].integer = -1;
+    }
+@@ -986,14 +986,14 @@ static void ieee_minus_signed(jit_func_t *func, jit_anchor_t *anchor,
+       right = __to_01(tlab, right, size, _X);
+ 
+       if (left[0] == _X)
+-         args[0].pointer = left;
++         args[0].integer = (uintptr_t)(left);
+       else if (right[0] == _X)
+-         args[0].pointer = right;
++         args[0].integer = (uintptr_t)(right);
+       else {
+          uint8_t *result = __tlab_alloc(tlab, size, 8);
+          __invert_bits(right, size, result);
+          (*ieee_packed_add)(left, result, size, 1, result);
+-         args[0].pointer = result;
++         args[0].integer = (uintptr_t)(result);
+       }
+ 
+       args[1].integer = size - 1;
+@@ -1012,7 +1012,7 @@ static void ieee_mul_unsigned(jit_func_t *func, jit_anchor_t *anchor,
+    const int size = lsize + rsize;
+ 
+    if (lsize == 0 || rsize == 0) {
+-      args[0].pointer = NULL;
++      args[0].integer = (uintptr_t)(NULL);
+       args[1].integer = 0;
+       args[2].integer = -1;
+    }
+@@ -1035,7 +1035,7 @@ static void ieee_mul_unsigned(jit_func_t *func, jit_anchor_t *anchor,
+ 
+       __tlab_restore(tlab, mark);
+ 
+-      args[0].pointer = result;
++      args[0].integer = (uintptr_t)(result);
+       args[1].integer = size - 1;
+       args[2].integer = ~size;
+    }
+@@ -1052,7 +1052,7 @@ static void ieee_mul_signed(jit_func_t *func, jit_anchor_t *anchor,
+    const int size = lsize + rsize;
+ 
+    if (lsize == 0 || rsize == 0) {
+-      args[0].pointer = NULL;
++      args[0].integer = (uintptr_t)(NULL);
+       args[1].integer = 0;
+       args[2].integer = -1;
+    }
+@@ -1080,7 +1080,7 @@ static void ieee_mul_signed(jit_func_t *func, jit_anchor_t *anchor,
+ 
+       __tlab_restore(tlab, mark);
+ 
+-      args[0].pointer = result;
++      args[0].integer = (uintptr_t)(result);
+       args[1].integer = size - 1;
+       args[2].integer = ~size;
+    }
+@@ -1361,7 +1361,7 @@ static void ieee_and_vector_sse41(jit_func_t *func, jit_anchor_t *anchor,
+          _mm_store_si128((__m128i *)(result + pos), and);
+       }
+ 
+-      args[0].pointer = result;
++      args[0].integer = (uintptr_t)(result);
+       args[1].integer = 1;
+       args[2].integer = lsize;
+    }
+@@ -1398,7 +1398,7 @@ static void ieee_and_vector_neon(jit_func_t *func, jit_anchor_t *anchor,
+          vst1q_u8(result + pos, and);
+       }
+ 
+-      args[0].pointer = result;
++      args[0].integer = (uintptr_t)(result);
+       args[1].integer = 1;
+       args[2].integer = lsize;
+    }
+@@ -1423,7 +1423,7 @@ static void ieee_and_vector(jit_func_t *func, jit_anchor_t *anchor,
+       for (int pos = 0; pos < lsize; pos++)
+          result[pos] = and_table[left[pos]][right[pos]];
+ 
+-      args[0].pointer = result;
++      args[0].integer = (uintptr_t)(result);
+       args[1].integer = 1;
+       args[2].integer = lsize;
+    }
+@@ -1460,7 +1460,7 @@ static void ieee_or_vector_sse41(jit_func_t *func, jit_anchor_t *anchor,
+          _mm_store_si128((__m128i *)(result + pos), orr);
+       }
+ 
+-      args[0].pointer = result;
++      args[0].integer = (uintptr_t)(result);
+       args[1].integer = 1;
+       args[2].integer = lsize;
+    }
+@@ -1497,7 +1497,7 @@ static void ieee_or_vector_neon(jit_func_t *func, jit_anchor_t *anchor,
+          vst1q_u8(result + pos, orr);
+       }
+ 
+-      args[0].pointer = result;
++      args[0].integer = (uintptr_t)(result);
+       args[1].integer = 1;
+       args[2].integer = lsize;
+    }
+@@ -1522,7 +1522,7 @@ static void ieee_or_vector(jit_func_t *func, jit_anchor_t *anchor,
+       for (int pos = 0; pos < lsize; pos++)
+          result[pos] = or_table[left[pos]][right[pos]];
+ 
+-      args[0].pointer = result;
++      args[0].integer = (uintptr_t)(result);
+       args[1].integer = 1;
+       args[2].integer = lsize;
+    }
+@@ -1559,7 +1559,7 @@ static void ieee_xor_vector_sse41(jit_func_t *func, jit_anchor_t *anchor,
+          _mm_store_si128((__m128i *)(result + pos), xor);
+       }
+ 
+-      args[0].pointer = result;
++      args[0].integer = (uintptr_t)(result);
+       args[1].integer = 1;
+       args[2].integer = lsize;
+    }
+@@ -1596,7 +1596,7 @@ static void ieee_xor_vector_neon(jit_func_t *func, jit_anchor_t *anchor,
+          vst1q_u8(result + pos, xor);
+       }
+ 
+-      args[0].pointer = result;
++      args[0].integer = (uintptr_t)(result);
+       args[1].integer = 1;
+       args[2].integer = lsize;
+    }
+@@ -1621,7 +1621,7 @@ static void std_xor_vector(jit_func_t *func, jit_anchor_t *anchor,
+       for (int pos = 0; pos < lsize; pos++)
+          result[pos] = xor_table[left[pos]][right[pos]];
+ 
+-      args[0].pointer = result;
++      args[0].integer = (uintptr_t)(result);
+       args[1].integer = 1;
+       args[2].integer = lsize;
+    }
+@@ -1645,7 +1645,7 @@ static void ieee_not_vector_sse41(jit_func_t *func, jit_anchor_t *anchor,
+       _mm_store_si128((__m128i *)(result + pos), output);
+    }
+ 
+-   args[0].pointer = result;
++   args[0].integer = (uintptr_t)(result);
+    args[1].integer = 1;
+    args[2].integer = lsize;
+ }
+@@ -1658,12 +1658,12 @@ static void ieee_to_unsigned(jit_func_t *func, jit_anchor_t *anchor,
+    uint64_t arg = args[1].integer;
+ 
+    if (size < 1) {
+-      args[0].pointer = NULL;
++      args[0].integer = (uintptr_t)(NULL);
+       args[1].integer = 0;
+       args[2].integer = -1;
+    }
+    else {
+-      args[0].pointer = __to_unsigned(func, anchor, tlab, arg, size);
++      args[0].integer = (uintptr_t)(__to_unsigned(func, anchor, tlab, arg, size));
+       args[1].integer = size - 1;
+       args[2].integer = ~size;
+    }
+@@ -1676,7 +1676,7 @@ static void ieee_to_signed(jit_func_t *func, jit_anchor_t *anchor,
+    int64_t arg = args[1].integer;
+ 
+    if (size < 1) {
+-      args[0].pointer = NULL;
++      args[0].integer = (uintptr_t)(NULL);
+       args[1].integer = 0;
+       args[2].integer = -1;
+    }
+@@ -1694,7 +1694,7 @@ static void ieee_to_signed(jit_func_t *func, jit_anchor_t *anchor,
+                    || (arg == -1 && (last & spill_mask) != spill_mask)))
+          ieee_warn(func, anchor, "NUMERIC_STD.TO_SIGNED: vector truncated");
+ 
+-      args[0].pointer = result + roundup - size;
++      args[0].integer = (uintptr_t)(result + roundup - size);
+       args[1].integer = size - 1;
+       args[2].integer = ~size;
+    }
+@@ -1799,7 +1799,7 @@ static void synopsys_plus_unsigned(jit_func_t *func, jit_anchor_t *anchor,
+    else
+       (*ieee_packed_add)(left, right, length, 0, result);
+ 
+-   args[0].pointer = result;
++   args[0].integer = (uintptr_t)(result);
+    args[1].integer = length - 1;
+    args[2].integer = ~length;
+ }
+@@ -1826,7 +1826,7 @@ static void synopsys_plus_signed(jit_func_t *func, jit_anchor_t *anchor,
+    else
+       (*ieee_packed_add)(left, right, length, 0, result);
+ 
+-   args[0].pointer = result;
++   args[0].integer = (uintptr_t)(result);
+    args[1].integer = length - 1;
+    args[2].integer = ~length;
+ }
+@@ -1835,7 +1835,7 @@ static void synopsys_plus_unsigned_logic(jit_func_t *func, jit_anchor_t *anchor,
+                                          jit_scalar_t *args, tlab_t *tlab)
+ {
+    uint8_t right[] = { args[4].integer };
+-   args[4].pointer = right;
++   args[4].integer = (uintptr_t)(right);
+    args[5].integer = 0;
+    args[6].integer = 1;
+ 
+@@ -1848,8 +1848,8 @@ static void synopsys_plus_logic_unsigned(jit_func_t *func, jit_anchor_t *anchor,
+    uint8_t left[] = { args[1].integer };
+    args[6].integer = args[4].integer;
+    args[5].integer = args[3].integer;
+-   args[4].pointer = args[2].pointer;
+-   args[1].pointer = left;
++   args[4].integer = (uintptr_t)(args[2].pointer);
++   args[1].integer = (uintptr_t)(left);
+    args[2].integer = 0;
+    args[3].integer = 1;
+ 
+@@ -1880,7 +1880,7 @@ static void synopsys_minus_unsigned(jit_func_t *func, jit_anchor_t *anchor,
+       (*ieee_packed_add)(left, result, length, 1, result);
+    }
+ 
+-   args[0].pointer = result;
++   args[0].integer = (uintptr_t)(result);
+    args[1].integer = length - 1;
+    args[2].integer = ~length;
+ }
+@@ -1911,7 +1911,7 @@ static void synopsys_mul_unsigned(jit_func_t *func, jit_anchor_t *anchor,
+       __tlab_restore(tlab, mark);
+    }
+ 
+-   args[0].pointer = pa;
++   args[0].integer = (uintptr_t)(pa);
+    args[1].integer = length - 1;
+    args[2].integer = ~length;
+ }
+@@ -1942,7 +1942,7 @@ static void synopsys_mul_signed(jit_func_t *func, jit_anchor_t *anchor,
+       __tlab_restore(tlab, mark);
+    }
+ 
+-   args[0].pointer = pa;
++   args[0].integer = (uintptr_t)(pa);
+    args[1].integer = length - 1;
+    args[2].integer = ~length;
+ }
+@@ -2238,7 +2238,7 @@ static void std_textio_consume(jit_func_t *func, jit_anchor_t *anchor,
+    (*line)->dims[0].left = 1;
+    (*line)->dims[0].length = length - nchars;
+ 
+-   args[0].pointer = NULL;
++   args[0].integer = (uintptr_t)(NULL);
+ }
+ 
+ static void std_textio_shrink(jit_func_t *func, jit_anchor_t *anchor,
+@@ -2252,7 +2252,7 @@ static void std_textio_shrink(jit_func_t *func, jit_anchor_t *anchor,
+    (*line)->dims[0].left = 1;
+    (*line)->dims[0].length = nchars;
+ 
+-   args[0].pointer = NULL;
++   args[0].integer = (uintptr_t)(NULL);
+ }
+ 
+ #define UU "36IEEE.NUMERIC_STD.UNRESOLVED_UNSIGNED"
+diff --git a/src/jit/jit-irgen.c b/src/jit/jit-irgen.c
+index baf94a4..22df34c 100644
+--- a/src/jit/jit-irgen.c
++++ b/src/jit/jit-irgen.c
+@@ -768,13 +768,14 @@ static int irgen_align_of(jit_irgen_t *g, mir_type_t type)
+    case MIR_TYPE_REAL:
+    case MIR_TYPE_RECORD:
+       return sizeof(double);
+-   case MIR_TYPE_POINTER:
+-   case MIR_TYPE_ACCESS:
+    case MIR_TYPE_UARRAY:
+    case MIR_TYPE_SIGNAL:
++   case MIR_TYPE_RESOLUTION:
++      return JIT_SLOT_SIZE;
++   case MIR_TYPE_POINTER:
++   case MIR_TYPE_ACCESS:
+    case MIR_TYPE_CONTEXT:
+    case MIR_TYPE_TRIGGER:
+-   case MIR_TYPE_RESOLUTION:
+       return sizeof(void *);
+    case MIR_TYPE_VEC4:
+    case MIR_TYPE_VEC2:
+@@ -851,9 +852,9 @@ static int irgen_size_bytes(jit_irgen_t *g, mir_type_t type)
+       {
+          const int ndims = mir_get_dims(g->mu, type);
+          if (mir_get_class(g->mu, mir_get_elem(g->mu, type)) == MIR_TYPE_SIGNAL)
+-            return 2*sizeof(void *) + 2 * sizeof(int64_t) * ndims;
++            return 2*JIT_SLOT_SIZE + 2 * sizeof(int64_t) * ndims;
+          else
+-            return sizeof(void *) + 2 * sizeof(int64_t) * ndims;
++            return JIT_SLOT_SIZE + 2 * sizeof(int64_t) * ndims;
+       }
+ 
+    case MIR_TYPE_ACCESS:
+@@ -866,10 +867,10 @@ static int irgen_size_bytes(jit_irgen_t *g, mir_type_t type)
+       return sizeof(uint32_t);
+ 
+    case MIR_TYPE_SIGNAL:
+-      return sizeof(void *) + sizeof(int32_t);
++      return JIT_SLOT_SIZE + sizeof(int32_t);
+ 
+    case MIR_TYPE_RESOLUTION:
+-      return sizeof(void *) + sizeof(int64_t) + sizeof(int32_t);
++      return JIT_SLOT_SIZE + sizeof(int64_t) + sizeof(int32_t);
+ 
+    case MIR_TYPE_VEC2:
+       return sizeof(uint64_t);
+@@ -1861,7 +1862,7 @@ static void irgen_op_load(jit_irgen_t *g, mir_value_t n)
+          jit_value_t offset = irgen_get_slot(g, n, 1);
+ 
+          j_load(g, JIT_SZ_PTR, shared, addr);
+-         addr = jit_addr_from_value(addr, sizeof(void *));
++         addr = jit_addr_from_value(addr, JIT_SLOT_SIZE);
+          j_load(g, JIT_SZ_32, offset, addr);
+       }
+       break;
+@@ -1872,7 +1873,7 @@ static void irgen_op_load(jit_irgen_t *g, mir_value_t n)
+          for (int i = 0; i < slots; i++) {
+             jit_value_t slot = irgen_get_slot(g, n, i);
+             j_load(g, JIT_SZ_PTR, slot, addr);
+-            addr = jit_addr_from_value(addr, sizeof(void *));
++            addr = jit_addr_from_value(addr, JIT_SLOT_SIZE);
+          }
+ 
+          const int ndims = mir_get_dims(g->mu, type);
+@@ -1891,7 +1892,7 @@ static void irgen_op_load(jit_irgen_t *g, mir_value_t n)
+          jit_value_t flags   = irgen_get_slot(g, n, 2);
+ 
+          j_load(g, JIT_SZ_PTR, closure, addr);
+-         addr = jit_addr_from_value(addr, sizeof(void *));
++         addr = jit_addr_from_value(addr, JIT_SLOT_SIZE);
+          j_load(g, JIT_SZ_64, nlits, addr);
+          addr = jit_addr_from_value(addr, sizeof(int64_t));
+          j_load(g, JIT_SZ_32, flags, addr);
+@@ -1953,7 +1954,7 @@ static void irgen_op_store(jit_irgen_t *g, mir_value_t n)
+          const int slots = mir_get_slots(g->mu, mir_get_elem(g->mu, type));
+          for (int i = 0; i < slots; i++) {
+             j_store(g, JIT_SZ_PTR, irgen_get_slot(g, arg1, i), addr);
+-            addr = jit_addr_from_value(addr, sizeof(void *));
++            addr = jit_addr_from_value(addr, JIT_SLOT_SIZE);
+          }
+ 
+          const int ndims = mir_get_dims(g->mu, type);
+@@ -1966,13 +1967,13 @@ static void irgen_op_store(jit_irgen_t *g, mir_value_t n)
+ 
+    case MIR_TYPE_SIGNAL:
+       j_store(g, JIT_SZ_PTR, irgen_get_slot(g, arg1, 0), addr);
+-      addr = jit_addr_from_value(addr, sizeof(void *));
++      addr = jit_addr_from_value(addr, JIT_SLOT_SIZE);
+       j_store(g, JIT_SZ_32, irgen_get_slot(g, arg1, 1), addr);
+       break;
+ 
+    case MIR_TYPE_RESOLUTION:
+       j_store(g, JIT_SZ_PTR, irgen_get_slot(g, arg1, 0), addr); // Closure
+-      addr = jit_addr_from_value(addr, sizeof(void *));
++      addr = jit_addr_from_value(addr, JIT_SLOT_SIZE);
+       j_store(g, JIT_SZ_64, irgen_get_slot(g, arg1, 1), addr);  // Literals
+       addr = jit_addr_from_value(addr, sizeof(int64_t));
+       j_store(g, JIT_SZ_32, irgen_get_slot(g, arg1, 2), addr);  // Flags
+diff --git a/src/jit/jit-layout.c b/src/jit/jit-layout.c
+index 016fc2e..70b9fc0 100644
+--- a/src/jit/jit-layout.c
++++ b/src/jit/jit-layout.c
+@@ -18,6 +18,7 @@
+ #include "util.h"
+ #include "common.h"
+ #include "hash.h"
++#include "jit/jit-ffi.h"
+ #include "jit/jit-layout.h"
+ #include "option.h"
+ #include "printf.h"
+@@ -133,8 +134,8 @@ const jit_layout_t *layout_of(type_t type)
+       else {
+          l = xcalloc_flex(sizeof(jit_layout_t), 2, sizeof(layout_part_t));
+          l->nparts = 2;
+-         l->size   = sizeof(void *) + ndims * 2 * sizeof(int64_t);
+-         l->align  = sizeof(void *);
++         l->size   = JIT_SLOT_SIZE + ndims * 2 * sizeof(int64_t);
++         l->align  = JIT_SLOT_SIZE;
+ 
+          l->parts[0].offset = 0;
+          l->parts[0].size   = sizeof(void *);
+@@ -142,7 +143,7 @@ const jit_layout_t *layout_of(type_t type)
+          l->parts[0].align  = l->parts[0].size;
+          l->parts[0].class  = LC_EXTERNAL;
+ 
+-         l->parts[1].offset = sizeof(void *);
++         l->parts[1].offset = JIT_SLOT_SIZE;
+          l->parts[1].size   = sizeof(int64_t);
+          l->parts[1].repeat = ndims * 2;
+          l->parts[1].align  = l->parts[1].size;
+@@ -171,7 +172,7 @@ const jit_layout_t *layout_of(type_t type)
+          offset += fl->size;
+       }
+ 
+-      l->align = sizeof(void *);  // Matches irgen_align_of
++      l->align = sizeof(double);  // Matches irgen_align_of
+       l->size  = ALIGN_UP(offset, l->align);
+    }
+    else
+@@ -237,7 +238,7 @@ const jit_layout_t *signal_layout_of(type_t type)
+          offset += fl->size;
+       }
+ 
+-      l->align = sizeof(void *);  // Matches irgen_align_of
++      l->align = sizeof(double);  // Matches irgen_align_of
+       l->size  = ALIGN_UP(offset, l->align);
+    }
+    else if (type_const_bounds(type) && !type_is_homogeneous(type)) {
+@@ -261,7 +262,7 @@ const jit_layout_t *signal_layout_of(type_t type)
+    else if (type_const_bounds(type)) {
+       l = xcalloc_flex(sizeof(jit_layout_t), 2, sizeof(layout_part_t));
+       l->nparts = 2;
+-      l->align  = sizeof(void *);
++      l->align  = JIT_SLOT_SIZE;
+ 
+       layout_part_t *p = l->parts;
+ 
+@@ -293,7 +294,7 @@ const jit_layout_t *signal_layout_of(type_t type)
+ 
+       l = xcalloc_flex(sizeof(jit_layout_t), nparts, sizeof(layout_part_t));
+       l->nparts = nparts;
+-      l->align  = sizeof(void *);
++      l->align  = JIT_SLOT_SIZE;
+ 
+       layout_part_t *p = l->parts;
+ 
+diff --git a/src/jit/jit-priv.h b/src/jit/jit-priv.h
+index 9c2ae6b..b9db2aa 100644
+--- a/src/jit/jit-priv.h
++++ b/src/jit/jit-priv.h
+@@ -95,7 +95,11 @@ typedef enum {
+    JIT_SZ_16 = 1,
+    JIT_SZ_32 = 2,
+    JIT_SZ_64 = 3,
++#if UINTPTR_MAX == 0xffffffff
++   JIT_SZ_PTR = JIT_SZ_32,   // 32-bit hosts (e.g. wasm32): match sizeof(void *)
++#else
+    JIT_SZ_PTR = JIT_SZ_64,
++#endif
+    JIT_SZ_UNSPEC = 7
+ } jit_size_t;
+ 
+diff --git a/src/object.h b/src/object.h
+index e1e8d27..62c312a 100644
+--- a/src/object.h
++++ b/src/object.h
+@@ -168,7 +168,7 @@ struct _object {
+ STATIC_ASSERT(sizeof(object_t) == 16);
+ 
+ typedef bool (*object_copy_pred_t)(object_t *, void *);
+-typedef bool (*object_copy_fn_t)(object_t *, void *);
++typedef void (*object_copy_fn_t)(object_t *, void *);
+ 
+ typedef struct _object_copy_ctx {
+    generation_t       generation;
+diff --git a/src/rt/cover.c b/src/rt/cover.c
+index e8f4e63..93aeb4f 100644
+--- a/src/rt/cover.c
++++ b/src/rt/cover.c
+@@ -336,7 +336,7 @@ static void sanitise_name(text_buf_t *tb, const char *bytes, size_t len)
+ }
+ 
+ DLLEXPORT
+-void _nvc_create_cover_scope(jit_scalar_t *args)
++void _nvc_create_cover_scope(jit_scalar_t *args, tlab_t *tlab)
+ {
+    user_scope_t **ptr = args[2].pointer;
+    const char *name_bytes = args[3].pointer;
+@@ -394,7 +394,7 @@ void _nvc_create_cover_scope(jit_scalar_t *args)
+ }
+ 
+ DLLEXPORT
+-void _nvc_set_cover_scope_name(jit_scalar_t *args)
++void _nvc_set_cover_scope_name(jit_scalar_t *args, tlab_t *tlab)
+ {
+    user_scope_t *us = *(user_scope_t **)args[2].pointer;
+    const char *name_bytes = args[3].pointer;
+@@ -430,7 +430,7 @@ void _nvc_set_cover_scope_name(jit_scalar_t *args)
+ }
+ 
+ DLLEXPORT
+-void _nvc_add_cover_item(jit_scalar_t *args)
++void _nvc_add_cover_item(jit_scalar_t *args, tlab_t *tlab)
+ {
+    user_scope_t *us = *(user_scope_t **)args[2].pointer;
+    int32_t *index_ptr = args[3].pointer;
+@@ -513,7 +513,7 @@ void _nvc_add_cover_item(jit_scalar_t *args)
+ }
+ 
+ DLLEXPORT
+-void _nvc_increment_cover_item(jit_scalar_t *args)
++void _nvc_increment_cover_item(jit_scalar_t *args, tlab_t *tlab)
+ {
+    user_scope_t *us = *(user_scope_t **)args[2].pointer;
+    int32_t index = args[3].integer;
+diff --git a/src/rt/ename.c b/src/rt/ename.c
+index 0ca4ba9..4becd27 100644
+--- a/src/rt/ename.c
++++ b/src/rt/ename.c
+@@ -300,11 +300,11 @@ static void bind_external_name(tree_t name, jit_handle_t scope,
+ 
+       int pos = 0;
+       if (tree_class(name) == C_SIGNAL && type_is_homogeneous(type)) {
+-         slots[pos++].pointer = *(sig_shared_t **)ptr;
++         slots[pos++].integer = (uintptr_t)(*(sig_shared_t **)ptr);
+          slots[pos++].integer = *(int32_t *)(ptr + 8);
+       }
+       else
+-         slots[pos++].pointer = ptr;
++         slots[pos++].integer = (uintptr_t)(ptr);
+ 
+       for (type_t t = type; type_is_array(t); t = type_elem(t)) {
+          const int ndims = dimension_of(t);
+@@ -321,10 +321,10 @@ static void bind_external_name(tree_t name, jit_handle_t scope,
+          }
+       }
+ 
+-      args[0].pointer = slots;
++      args[0].integer = (uintptr_t)(slots);
+    }
+    else
+-      args[0].pointer = ptr;
++      args[0].integer = (uintptr_t)(ptr);
+ }
+ 
+ static void bind_hier_ref(vlog_node_t v, jit_handle_t scope,
+@@ -352,7 +352,7 @@ static void bind_hier_ref(vlog_node_t v, jit_handle_t scope,
+    jit_t *j = jit_for_thread();
+    jit_handle_t handle = jit_compile(j, tree_ident2(h));
+ 
+-   args[0].pointer = jit_get_frame_var(j, handle, ctx, vlog_ident(v));
++   args[0].integer = (uintptr_t)(jit_get_frame_var(j, handle, ctx, vlog_ident(v)));
+ }
+ 
+ void x_bind_external(object_t *where, jit_handle_t scope, jit_scalar_t *args)
+diff --git a/src/rt/fileio.c b/src/rt/fileio.c
+index 83c97d9..d35e782 100644
+--- a/src/rt/fileio.c
++++ b/src/rt/fileio.c
+@@ -218,7 +218,7 @@ FILE *file_stream(file_handle_t fh)
+ }
+ 
+ DLLEXPORT
+-void __nvc_file_close(jit_scalar_t *args)
++void __nvc_file_close(jit_scalar_t *args, tlab_t *tlab)
+ {
+    file_handle_t *handle = args[1].pointer;
+    file_close(*handle);
+@@ -226,7 +226,7 @@ void __nvc_file_close(jit_scalar_t *args)
+ }
+ 
+ DLLEXPORT
+-void __nvc_endfile(jit_scalar_t *args)
++void __nvc_endfile(jit_scalar_t *args, tlab_t *tlab)
+ {
+    file_handle_t *handle = args[0].pointer;
+ 
+@@ -244,7 +244,7 @@ void __nvc_endfile(jit_scalar_t *args)
+ }
+ 
+ DLLEXPORT
+-void __nvc_flush(jit_scalar_t *args)
++void __nvc_flush(jit_scalar_t *args, tlab_t *tlab)
+ {
+    file_handle_t *handle = args[1].pointer;
+ 
+@@ -256,7 +256,7 @@ void __nvc_flush(jit_scalar_t *args)
+ }
+ 
+ DLLEXPORT
+-void __nvc_rewind(jit_scalar_t *args)
++void __nvc_rewind(jit_scalar_t *args, tlab_t *tlab)
+ {
+    file_handle_t *handle = args[1].pointer;
+ 
+@@ -268,7 +268,7 @@ void __nvc_rewind(jit_scalar_t *args)
+ }
+ 
+ DLLEXPORT
+-void __nvc_seek(jit_scalar_t *args)
++void __nvc_seek(jit_scalar_t *args, tlab_t *tlab)
+ {
+    file_handle_t *handle = args[1].pointer;
+    off_t offset = args[2].integer;
+@@ -286,7 +286,7 @@ void __nvc_seek(jit_scalar_t *args)
+ }
+ 
+ DLLEXPORT
+-void __nvc_truncate(jit_scalar_t *args)
++void __nvc_truncate(jit_scalar_t *args, tlab_t *tlab)
+ {
+    file_handle_t *handle = args[1].pointer;
+    int64_t size = args[2].integer;
+@@ -342,7 +342,7 @@ void __nvc_truncate(jit_scalar_t *args)
+ }
+ 
+ DLLEXPORT
+-void __nvc_file_state(jit_scalar_t *args)
++void __nvc_file_state(jit_scalar_t *args, tlab_t *tlab)
+ {
+    file_handle_t *handle = args[0].pointer;
+ 
+@@ -351,7 +351,7 @@ void __nvc_file_state(jit_scalar_t *args)
+ }
+ 
+ DLLEXPORT
+-void __nvc_file_mode(jit_scalar_t *args)
++void __nvc_file_mode(jit_scalar_t *args, tlab_t *tlab)
+ {
+    file_handle_t *handle = args[0].pointer;
+ 
+@@ -363,7 +363,7 @@ void __nvc_file_mode(jit_scalar_t *args)
+ }
+ 
+ DLLEXPORT
+-void __nvc_file_position(jit_scalar_t *args)
++void __nvc_file_position(jit_scalar_t *args, tlab_t *tlab)
+ {
+    file_handle_t *handle = args[0].pointer;
+    int8_t origin = args[1].integer;
+@@ -395,7 +395,7 @@ void __nvc_file_position(jit_scalar_t *args)
+ }
+ 
+ DLLEXPORT
+-void __nvc_file_size(jit_scalar_t *args)
++void __nvc_file_size(jit_scalar_t *args, tlab_t *tlab)
+ {
+    file_handle_t *handle = args[0].pointer;
+ 
+@@ -413,7 +413,7 @@ void __nvc_file_size(jit_scalar_t *args)
+ }
+ 
+ DLLEXPORT
+-void __nvc_file_canseek(jit_scalar_t *args)
++void __nvc_file_canseek(jit_scalar_t *args, tlab_t *tlab)
+ {
+    file_handle_t *handle = args[0].pointer;
+ 
+diff --git a/src/rt/model.c b/src/rt/model.c
+index 31c8c27..d3019c4 100644
+--- a/src/rt/model.c
++++ b/src/rt/model.c
+@@ -769,11 +769,11 @@ rt_scope_t *create_scope(rt_model_t *m, tree_t block, rt_scope_t *parent)
+       if (handle == JIT_HANDLE_INVALID)
+          fatal_trace("failed to compile %s", istr(s->name));
+ 
+-      jit_scalar_t result, context = { .pointer = NULL };
++      jit_scalar_t result, context = { .integer = (uintptr_t)(NULL) };
+       jit_scalar_t p2 = { .integer = 0 };
+ 
+       if (s->parent->kind != SCOPE_ROOT)
+-         context.pointer = *mptr_get(s->parent->privdata);
++         context.integer = (uintptr_t)(*mptr_get(s->parent->privdata));
+ 
+       tlab_t tlab = jit_null_tlab(m->jit);
+ 
+@@ -910,9 +910,9 @@ static void reset_process(rt_model_t *m, rt_proc_t *proc)
+    thread->active_scope = proc->scope;
+ 
+    if (proc->closure.args[0].pointer == NULL)
+-      proc->closure.args[0].pointer = *mptr_get(proc->scope->privdata);
++      proc->closure.args[0].integer = (uintptr_t)(*mptr_get(proc->scope->privdata));
+ 
+-   jit_scalar_t state = { .pointer = NULL }, result;
++   jit_scalar_t state = { .integer = (uintptr_t)(NULL) }, result;
+ 
+    tlab_t tlab = jit_null_tlab(m->jit);
+ 
+@@ -943,8 +943,8 @@ static void reset_property(rt_model_t *m, rt_prop_t *prop)
+    tlab_t tlab = jit_null_tlab(m->jit);
+ 
+    jit_scalar_t args[] = {
+-      { .pointer = NULL },
+-      { .pointer = *mptr_get(prop->scope->privdata) },
++      { .integer = (uintptr_t)(NULL) },
++      { .integer = (uintptr_t)(*mptr_get(prop->scope->privdata)) },
+       { .integer = -1 },
+    }, results[2];
+ 
+@@ -986,7 +986,7 @@ static void run_process(rt_model_t *m, rt_proc_t *proc)
+    // Stateless processes have NULL privdata so pass a dummy pointer
+    // value in so it can be distinguished from a reset
+    jit_scalar_t state = {
+-      .pointer = *mptr_get(proc->privdata) ?: (void *)-1
++      .integer = (uintptr_t)(*mptr_get(proc->privdata) ?: (void *)-1)
+    };
+    jit_scalar_t result;
+ 
+@@ -1055,7 +1055,7 @@ static res_memo_t *memo_resolution_fn(rt_model_t *m, rt_signal_t *signal,
+          int8_t args[2] = { i, j };
+          jit_scalar_t result;
+          if (jit_try_call(m->jit, memo->closure.handle, &result,
+-                          memo->closure.args[0], args, 2)) {
++                          memo->closure.args[0].pointer, args, 2)) {
+             assert(result.integer < nlits && result.integer >= 0);
+             memo->tab2[i][j] = result.integer;
+          }
+@@ -1070,7 +1070,7 @@ static res_memo_t *memo_resolution_fn(rt_model_t *m, rt_signal_t *signal,
+       int8_t args[1] = { i };
+       jit_scalar_t result;
+       if (jit_try_call(m->jit, memo->closure.handle, &result,
+-                       memo->closure.args[0], args, 1)) {
++                       memo->closure.args[0].pointer, args, 1)) {
+          memo->tab1[i] = result.integer;
+          identity = identity && (memo->tab1[i] == i);
+       }
+@@ -1894,7 +1894,7 @@ static void call_resolution(rt_model_t *m, rt_nexus_t *n, res_memo_t *r,
+ 
+       jit_scalar_t result;
+       if (jit_try_call(m->jit, r->closure.handle, &result,
+-                       r->closure.args[0], inputs, nonnull))
++                       r->closure.args[0].pointer, inputs, nonnull))
+          put_driving(m, n, result.pointer + n->signal->offset
+                      + n->offset - rscope->offset);
+       else
+@@ -1923,7 +1923,7 @@ static void call_resolution(rt_model_t *m, rt_nexus_t *n, res_memo_t *r,
+             type *p = (type *)resolved;                                 \
+             jit_scalar_t result;                                        \
+             if (!jit_try_call(m->jit, r->closure.handle, &result,       \
+-                              r->closure.args[0], vals, nonnull))       \
++                              r->closure.args[0].pointer, vals, nonnull))       \
+                m->force_stop = true;                                    \
+             p[j] = result.integer;                                      \
+          } while (0)
+@@ -2280,7 +2280,7 @@ static void create_processes(rt_model_t *m, rt_scope_t *s)
+ 
+             p->closure.handle = jit_lazy_compile(m->jit, sym);
+             p->closure.nargs = 1;
+-            p->closure.args[0].pointer = NULL;
++            p->closure.args[0].integer = (uintptr_t)(NULL);
+ 
+             p->wakeable.kind      = W_PROC;
+             p->wakeable.pending   = false;
+@@ -2417,8 +2417,8 @@ static void update_property(rt_model_t *m, rt_prop_t *prop)
+    thread->active_scope = prop->scope;
+ 
+    jit_scalar_t args[] = {
+-      { .pointer = *mptr_get(prop->privdata) ?: (void *)-1 },
+-      { .pointer = *mptr_get(prop->scope->privdata) },
++      { .integer = (uintptr_t)(*mptr_get(prop->privdata) ?: (void *)-1) },
++      { .integer = (uintptr_t)(*mptr_get(prop->scope->privdata)) },
+       { .integer = -1 },
+    };
+ 
+@@ -3398,8 +3398,8 @@ static void check_liveness_properties(rt_model_t *m, rt_scope_t *s)
+ 
+          // Passing an invalid state triggers the assertion failure
+          jit_scalar_t args[] = {
+-            { .pointer = *mptr_get(p->privdata) ?: (void *)-1 },
+-            { .pointer = *mptr_get(p->scope->privdata) },
++            { .integer = (uintptr_t)(*mptr_get(p->privdata) ?: (void *)-1) },
++            { .integer = (uintptr_t)(*mptr_get(p->scope->privdata)) },
+             { .integer = INT_MAX },
+          };
+          jit_vfastcall(m->jit, p->handle, args, ARRAY_LEN(args),
+@@ -4917,8 +4917,8 @@ rt_trigger_t *x_or_trigger(rt_trigger_t *left, rt_trigger_t *right)
+    TRACE("or trigger %p %p hash=%"PRIx64, left, right, hash);
+ 
+    const jit_scalar_t args[] = {
+-      { .pointer = left < right ? left : right },
+-      { .pointer = left < right ? right : left }
++      { .integer = (uintptr_t)(left < right ? left : right) },
++      { .integer = (uintptr_t)(left < right ? right : left) }
+    };
+ 
+    return new_trigger(m, OR_TRIGGER, hash, JIT_HANDLE_INVALID, 2, args);
+@@ -4935,7 +4935,7 @@ void *x_cmp_trigger(sig_shared_t *ss, uint32_t offset, int64_t right)
+          istr(tree_ident(s->where)), offset, right, hash);
+ 
+    const jit_scalar_t args[] = {
+-      { .pointer = s },
++      { .integer = (uintptr_t)(s) },
+       { .integer = offset },
+       { .integer = right }
+    };
+@@ -4954,7 +4954,7 @@ void *x_level_trigger(sig_shared_t *ss, uint32_t offset, int32_t count)
+          istr(tree_ident(s->where)), offset, count, hash);
+ 
+    const jit_scalar_t args[] = {
+-      { .pointer = s },
++      { .integer = (uintptr_t)(s) },
+       { .integer = offset },
+       { .integer = count }
+    };
+diff --git a/src/rt/random.c b/src/rt/random.c
+index 20105fd..fd4c9f7 100644
+--- a/src/rt/random.c
++++ b/src/rt/random.c
+@@ -88,7 +88,7 @@ uint32_t get_random(void)
+ }
+ 
+ DLLEXPORT
+-void _nvc_random_get_next(jit_scalar_t *args)
++void _nvc_random_get_next(jit_scalar_t *args, tlab_t *tlab)
+ {
+    args[0].integer = get_random();
+ }
+diff --git a/src/rt/reflect.c b/src/rt/reflect.c
+index 999008d..5cb20cc 100644
+--- a/src/rt/reflect.c
++++ b/src/rt/reflect.c
+@@ -440,7 +440,7 @@ static jit_scalar_t *get_array_bounds(type_t type, void *ptr)
+ 
+    if (type_is_unconstrained(type)) {
+       ffi_uarray_t *u = ptr;
+-      fbounds[0].pointer = u->ptr;
++      fbounds[0].integer = (uintptr_t)(u->ptr);
+ 
+       for (int i = 0; i < ndims; i++) {
+          fbounds[i*2+1].integer = u->dims[i].left;
+@@ -448,7 +448,7 @@ static jit_scalar_t *get_array_bounds(type_t type, void *ptr)
+       }
+    }
+    else {
+-      fbounds[0].pointer = ptr;
++      fbounds[0].integer = (uintptr_t)(ptr);
+ 
+       for (int i = 0; i < ndims; i++) {
+          tree_t r = range_of(type, i);
+@@ -476,7 +476,7 @@ static jit_scalar_t *get_null_array(type_t type)
+ {
+    const int ndims = dimension_of(type);
+    jit_scalar_t *bounds = xmalloc_array(ndims*2 + 1, sizeof(jit_scalar_t));
+-   bounds[0].pointer = NULL;
++   bounds[0].integer = (uintptr_t)(NULL);
+ 
+    for (int i = 0; i < ndims; i++) {
+       bounds[i*2+1].integer = 0;
+@@ -605,7 +605,7 @@ static value_mirror *get_value_mirror(void *context, jit_scalar_t value,
+             elements[i] = get_value_mirror(context, fbounds[0], ft, fbounds);
+          }
+          else {
+-            jit_scalar_t elt = { .pointer = ptr };
++            jit_scalar_t elt = { .integer = (uintptr_t)(ptr) };
+             elements[i] = get_value_mirror(context, elt, ft, NULL);
+          }
+       }
+@@ -657,7 +657,7 @@ static value_mirror *get_value_mirror(void *context, jit_scalar_t value,
+                get_value_mirror(context, bounds[0], designated, bounds);
+          }
+          else {
+-            jit_scalar_t access = { .pointer = value.pointer };
++            jit_scalar_t access = { .integer = (uintptr_t)(value.pointer) };
+             avm->pt.f_value =
+                get_value_mirror(context, access, designated, NULL);
+          }
+diff --git a/src/rt/standard.c b/src/rt/standard.c
+index 20162be..2dcec16 100644
+--- a/src/rt/standard.c
++++ b/src/rt/standard.c
+@@ -51,7 +51,7 @@ static void bit_vec_to_string(jit_scalar_t *args, tlab_t *tlab, int log_base,
+       buf[i] = map[nibble];
+    }
+ 
+-   args[0].pointer = buf;
++   args[0].integer = (uintptr_t)(buf);
+    args[1].integer = 1;
+    args[2].integer = result_len;
+ }
+@@ -188,7 +188,7 @@ void _std_to_string_real(jit_scalar_t *args, tlab_t *tlab)
+    char *buf = tlab_alloc(tlab, max);
+    size_t len = checked_sprintf(buf, max, "%.*g", DBL_DIG, args[1].real);
+ 
+-   args[0].pointer = buf;
++   args[0].integer = (uintptr_t)(buf);
+    args[1].integer = 1;
+    args[2].integer = len;
+ }
+diff --git a/src/rt/stdenv.c b/src/rt/stdenv.c
+index cab4fd5..506911c 100644
+--- a/src/rt/stdenv.c
++++ b/src/rt/stdenv.c
+@@ -205,7 +205,7 @@ static time_t to_time_t(const time_record_t *tr)
+ }
+ 
+ DLLEXPORT
+-void _std_env_stop(jit_scalar_t *args)
++void _std_env_stop(jit_scalar_t *args, tlab_t *tlab)
+ {
+    const int32_t finish      = args[2].integer;
+    const int32_t have_status = args[3].integer;
+@@ -615,7 +615,7 @@ void _std_env_get_call_path(jit_scalar_t *args, tlab_t *tlab)
+    ffi_uarray_t *u = jit_mspace_alloc(sizeof(ffi_uarray_t));
+    *u = ffi_wrap(array, 0, stack->count - 1);
+ 
+-   args[0].pointer = u;
++   args[0].integer = (uintptr_t)(u);
+ }
+ 
+ DLLEXPORT
+@@ -663,20 +663,20 @@ int64_t _std_env_seconds_to_time(double real)
+ }
+ 
+ DLLEXPORT
+-void _std_env_get_vhdl_assert_count(jit_scalar_t *args)
++void _std_env_get_vhdl_assert_count(jit_scalar_t *args, tlab_t *tlab)
+ {
+    vhdl_severity_t severity_level = args[1].integer;
+    args[0].integer = get_vhdl_assert_count(severity_level);
+ }
+ 
+ DLLEXPORT
+-void _std_env_clear_vhdl_assert(void)
++void _std_env_clear_vhdl_assert(jit_scalar_t *args, tlab_t *tlab)
+ {
+    clear_vhdl_assert();
+ }
+ 
+ DLLEXPORT
+-void _std_env_set_vhdl_assert_enable(jit_scalar_t *args)
++void _std_env_set_vhdl_assert_enable(jit_scalar_t *args, tlab_t *tlab)
+ {
+    vhdl_severity_t severity_level = args[2].integer;
+    bool enable = !!args[3].integer;
+@@ -685,7 +685,7 @@ void _std_env_set_vhdl_assert_enable(jit_scalar_t *args)
+ }
+ 
+ DLLEXPORT
+-void _std_env_get_vhdl_assert_enable(jit_scalar_t *args)
++void _std_env_get_vhdl_assert_enable(jit_scalar_t *args, tlab_t *tlab)
+ {
+    vhdl_severity_t severity_level = args[1].integer;
+    args[0].integer = get_vhdl_assert_enable(severity_level);
+diff --git a/src/symbols.txt b/src/symbols.txt
+index 3eb2c5d..3dc044f 100644
+--- a/src/symbols.txt
++++ b/src/symbols.txt
+@@ -10,7 +10,7 @@
+   _std_to_string_real_digits;
+   _std_to_string_real_format;
+   _std_to_string_time;
+-  _pollyfil_to_hstring_bit_vec;
++  _polyfill_to_hstring_bit_vec;
+   _polyfill_to_ostring_bit_vec;
+   _polyfill_to_string_real_format;
+ 
+diff --git a/src/thread.c b/src/thread.c
+index 3d85348..61cb32d 100644
+--- a/src/thread.c
++++ b/src/thread.c
+@@ -58,7 +58,7 @@
+ #define SUSPEND_TIMEOUT 1
+ #define THREAD_NAME_LEN 16
+ 
+-#if !defined __MINGW32__ && !defined __APPLE__
++#if !defined __MINGW32__ && !defined __APPLE__ && !defined __EMSCRIPTEN__
+ #define POSIX_SUSPEND 1
+ #define SIGSUSPEND    SIGRTMIN
+ #define SIGRESUME     (SIGRTMIN + 1)
+@@ -1374,6 +1374,8 @@ void stop_world(stop_world_fn_t callback, void *arg)
+ #elif defined __SANITIZE_THREAD__
+    // https://github.com/google/sanitizers/issues/1179
+    fatal_trace("stop_world is not supported with tsan");
++#elif defined __EMSCRIPTEN__
++   // wasm: no cross-thread signal-based suspension; rely on cooperative model
+ #else
+    assert(sem_trywait(&stop_sem) == -1 && errno == EAGAIN);
+ 
+@@ -1437,6 +1439,8 @@ void start_world(void)
+       if (kern_result != KERN_SUCCESS)
+          fatal_trace("failed to resume thread %d (%d)", i, kern_result);
+    }
++#elif defined __EMSCRIPTEN__
++   (void)maxthread;
+ #else
+    assert(sem_trywait(&stop_sem) == -1 && errno == EAGAIN);
+ 
+diff --git a/src/util.c b/src/util.c
+index 19c6a2b..84bf274 100644
+--- a/src/util.c
++++ b/src/util.c
+@@ -1066,7 +1066,7 @@ int64_t ipow(int64_t x, int64_t y)
+    return result;
+ }
+ 
+-#if !ASAN_ENABLED
++#if !ASAN_ENABLED && !defined __EMSCRIPTEN__
+ static long nvc_page_size(void)
+ {
+ #ifdef __MINGW32__
+@@ -1081,7 +1081,7 @@ static long nvc_page_size(void)
+ 
+ void nvc_munmap(void *ptr, size_t length)
+ {
+-#if ASAN_ENABLED
++#if ASAN_ENABLED || defined __EMSCRIPTEN__
+    free(ptr);
+ #elif !defined __MINGW32__
+    if (munmap(ptr, length) != 0)
+@@ -1094,7 +1094,7 @@ void nvc_munmap(void *ptr, size_t length)
+ 
+ void *nvc_memalign(size_t align, size_t sz)
+ {
+-#if ASAN_ENABLED
++#if ASAN_ENABLED || defined __EMSCRIPTEN__
+    void *ptr;
+    if (posix_memalign(&ptr, align, sz) != 0)
+       fatal_errno("posix_memalign");
+@@ -1145,7 +1145,7 @@ void nvc_memprotect(void *ptr, size_t length, mem_access_t prot)
+    if (length > 0 && !VirtualProtect(ptr, length, map[prot], &old_prot))
+       fatal_win32("VirtualProtect");
+ #else
+-#if ASAN_ENABLED
++#if ASAN_ENABLED || defined __EMSCRIPTEN__
+    // LeakSanitizer will not detect leaks in regions mapped read-only
+    if (prot == MEM_RO || prot == MEM_NONE)
+       return;
+diff --git a/src/util.h b/src/util.h
+index 6b5c8f5..8527e9c 100644
+--- a/src/util.h
++++ b/src/util.h
+@@ -22,6 +22,16 @@
+ #include "config.h"
+ #endif
+ 
++// autoheader silently drops PATH_SEP and DLL_EXT from config.h.in; provide
++// sane fallbacks so any platform without explicit configure handling builds.
++#ifndef PATH_SEP
++#define PATH_SEP ":"
++#endif
++
++#ifndef DLL_EXT
++#define DLL_EXT "so"
++#endif
++
+ #ifndef _GNU_SOURCE
+ #define _GNU_SOURCE
+ #endif
+diff --git a/src/vhpi/vhpi-model.c b/src/vhpi/vhpi-model.c
+index 75d506d..757cc33 100644
+--- a/src/vhpi/vhpi-model.c
++++ b/src/vhpi/vhpi-model.c
+@@ -3829,7 +3829,7 @@ int vhpi_put_value(vhpiHandleT handle,
+       fd->size = value_p->numElems;
+ 
+       vhpi_context_t *c = vhpi_context();
+-      c->args[0].pointer = tlab_alloc(c->tlab, fd->size * td->elem_bytes);
++      c->args[0].integer = (uintptr_t)(tlab_alloc(c->tlab, fd->size * td->elem_bytes));
+       c->args[1].integer = 1;
+       c->args[2].integer = fd->size;
+ 
+diff --git a/src/vhpi/vhpi_user.h b/src/vhpi/vhpi_user.h
+index b83dbb4..24edeff 100644
+--- a/src/vhpi/vhpi_user.h
++++ b/src/vhpi/vhpi_user.h
+@@ -52,7 +52,7 @@ typedef unsigned __int8 uint8_t;
+ typedef signed __int64 int64_t;
+ typedef signed __int32 int32_t;
+ typedef signed __int8 int8_t;
+-#elif defined(__MINGW32__) || defined(__APPLE__)
++#elif defined(__MINGW32__) || defined(__APPLE__) || defined(__EMSCRIPTEN__)
+ #include <stdint.h>
+ #elif defined(__linux)
+ #include <inttypes.h>
+diff --git a/thirdparty/cpustate.c b/thirdparty/cpustate.c
+index 968bdf9..3c08aaf 100644
+--- a/thirdparty/cpustate.c
++++ b/thirdparty/cpustate.c
+@@ -32,7 +32,14 @@
+ #define STATIC_ASSERT(x)
+ #endif
+ 
+-#if defined __unix__ || defined __APPLE__
++#if defined __EMSCRIPTEN__
++
++void fill_cpu_state(struct cpu_state *cpu, ucontext_t *uc)
++{
++   memset(cpu, '\0', sizeof(struct cpu_state));
++}
++
++#elif defined __unix__ || defined __APPLE__
+ 
+ void fill_cpu_state(struct cpu_state *cpu, ucontext_t *uc)
+ {

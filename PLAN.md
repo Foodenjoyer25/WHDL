@@ -122,7 +122,14 @@ Original scope:
   testbench finishes in under 1 s warm on a mid-range laptop. **No-go** otherwise: re-plan around the JS-simulator
   extension or the GHDL back end.
 
-### Phase 1: browser build (≈2 weeks)
+### Phase 1: browser build (≈2 weeks) — **in progress**
+Done 2026-12-16: patch rebased on NVC master `2e35844` (1.24-devel), NVC pinned as the `third_party/nvc`
+submodule, `build/build.sh` builds the CLI, the ES module factory (in-memory FS, web/worker/node) and one library
+pack per standard. NVC's regression subset: 995/1002 identical to native, the same 7 expected differences as before
+([build/README.md](build/README.md)). Still to do: smaller or lazily grown arenas, `a or b and c`, a minimal HTML demo,
+a Docker image pinning the toolchain.
+
+Original scope:
 - `build/`: a reproducible Emscripten build (Docker image pinning emsdk and the NVC commit). Outputs `nvc.mjs`,
   `nvc.wasm` and `libs.pack`.
 - Switch the filesystem from NODERAWFS to MEMFS/NODEFS, preload libraries, make every flag explicit, and run
