@@ -86,4 +86,8 @@ npm run test:unit                # parsers (node:test)
 npm run test:node                # the client against the real engine in Node; CodeLab traces if ../codelab exists
 npm run test:web                 # Chromium (Playwright): caching, progress, timeout, the demo page
 npm run test:types               # index.d.ts against tests/types/usage.ts
+npm run test:regress             # NVC's regression tests, wasm vs native (after build/build-native.sh)
 ```
+
+Playwright is a pinned devDependency; `npx playwright install chromium` fetches its browser. CI runs all of these:
+see [build/README.md](../build/README.md#ci).

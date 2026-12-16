@@ -1,0 +1,147 @@
+# WHDL CI: build nvc-wasm in the pinned toolchain image, then test the packages (Node and Chromium) and compare
+# NVC's own regression tests on the wasm build with a native NVC built from the same patched tree.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 22
+
+jobs:
+  build:
+    name: Build nvc-wasm
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      # The output depends only on the toolchain, the build scripts, the patches and the NVC commit: reuse it when
+      # none of them changed.
+      - name: Cache key
+        id: key
+        run: echo "nvc=$(git rev-parse HEAD:third_party/nvc)" >> "$GITHUB_OUTPUT"
+      - name: Restore build output
+        id: cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            _build/dist
+            packages/engine/dist
+          key: wasm-${{ steps.key.outputs.nvc }}-${{ hashFiles('build/Dockerfile', 'build/build.sh', 'build/pack-libs.mjs', 'build/scripts/**', 'build/patches/**') }}
+
+      - name: Set up Docker Buildx
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: docker/setup-buildx-action@v4
+      - name: Toolchain image (build/Dockerfile)
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: build
+          load: true
+          tags: whdl-build
+          cache-from: type=gha,scope=whdl-build
+          cache-to: type=gha,scope=whdl-build,mode=max
+      - name: build/build.sh
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          docker run --rm -v "$PWD":/src -w /src whdl-build build/build.sh
+          sudo chown -R "$(id -u):$(id -g)" _build packages/engine/dist third_party/nvc
+
+      - name: Summary
+        run: |
+          node -e '
+            const m = require("./packages/engine/dist/manifest.json");
+            const rows = Object.entries(m).filter(([, v]) => typeof v !== "object").map(([k, v]) => `| ${k} | ${v} |`);
+            console.log(["| manifest | |", "|---|---|", ...rows].join("\n"));
+          ' >> "$GITHUB_STEP_SUMMARY"
+          du -sh packages/engine/dist _build/dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: whdl-engine-dist
+          path: packages/engine/dist
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nvc-wasm-cli
+          path: _build/dist
+          if-no-files-found: error
+
+  test:
+    name: Tests (Node, types, Chromium)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/download-artifact@v8
+        with:
+          name: whdl-engine-dist
+          path: packages/engine/dist
+      - run: npm ci
+      - name: Unit tests
+        run: npm run test:unit
+      - name: Node tests (real engine)
+        run: npm run test:node
+      - name: Type declarations
+        run: npm run test:types
+      - name: Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Browser tests (worker, cache, demo)
+        run: npm run test:web
+      - name: Export
+        run: |
+          node scripts/export.mjs "$RUNNER_TEMP/whdl-export"
+          node scripts/export.mjs "$RUNNER_TEMP/whdl-export-08" --std 2008
+          find "$RUNNER_TEMP/whdl-export-08" -maxdepth 2 | sort
+
+  regress:
+    name: NVC regression tests (wasm vs native)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: nvc-wasm-cli
+          path: _build/dist
+      - name: Native NVC (build/build-native.sh)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends autoconf automake bison flex pkg-config \
+            zlib1g-dev libffi-dev libzstd-dev
+          echo "NVC_NATIVE=$(build/build-native.sh)" >> "$GITHUB_ENV"
+      - name: Compare with the baseline
+        run: |
+          BASELINE="tests/regress/results/regress-$(git rev-parse --short=7 HEAD:third_party/nvc).json"
+          [ -f "$BASELINE" ] || { echo "::error::no baseline $BASELINE for this NVC commit: run tests/regress/run.mjs with --json and commit it"; exit 1; }
+          node tests/regress/run.mjs --nvc-src third_party/nvc --native "$NVC_NATIVE" --wasm _build/dist \
+            --json "$RUNNER_TEMP/regress.json" --baseline "$BASELINE"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: regress-results
+          path: ${{ runner.temp }}/regress.json
+          if-no-files-found: ignore

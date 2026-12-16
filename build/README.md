@@ -120,12 +120,19 @@ NVC's output is unchanged.
 ## Tests
 
 `tests/regress/run.mjs` runs NVC's own regression tests on the wasm CLI and on a native NVC built from the same
-patched tree (`../configure --disable-llvm --disable-lto`), and compares exit status and output. The selection is every
-test whose flags are only `normal`, `gold`, `fail`, `2008`, `2019` or `stop`:
+patched tree by `build/build-native.sh` (`configure --disable-llvm --without-system-cc --disable-lto`, installed in
+`_build/native/install`), and compares exit status and output. The selection is every test whose flags are only
+`normal`, `gold`, `fail`, `2008`, `2019` or `stop`:
 
 ```sh
-node tests/regress/run.mjs --nvc-src third_party/nvc --native /path/to/native/nvc --wasm _build/dist --json out.json
+build/build-native.sh            # prints the path of the native nvc
+node tests/regress/run.mjs --nvc-src third_party/nvc --native _build/native/install/bin/nvc --wasm _build/dist \
+  --baseline tests/regress/results/regress-2e35844.json [--json out.json]
 ```
+
+With `--baseline`, the run fails unless it matches the committed results: the same tests, the same set of tests that
+differ from native, and no gold file newly failing. After an NVC update, run it with `--json` and commit the result as
+`tests/regress/results/regress-<short commit>.json`; CI looks for the file named after the pinned commit.
 
 Result for `2e35844` with all four patches ([results/regress-2e35844.json](../tests/regress/results/regress-2e35844.json)):
 
@@ -146,6 +153,16 @@ The same 7 tests differ on the nvc-wasm build of `9fe33a7`. Other checks (2026-1
 | NEORV32 to 160 µs (`spike/neorv32-bench.sh`), default options | log and CPU traces identical to native; analyse 0.49 s, elaborate 0.53 s, run 12.2 s (native 10.6 s) |
 
 The engine and client have their own tests: see [packages/README.md](../packages/README.md#tests).
+
+### CI
+
+`.github/workflows/ci.yml` runs on every push and pull request, in three jobs:
+
+| Job | What it does |
+|---|---|
+| `build` | builds the image from `build/Dockerfile` (layers cached in the GitHub Actions cache) and runs `build/build.sh` in it. The output is cached under the NVC commit and a hash of the Dockerfile, the build scripts and the patches, so a change elsewhere skips the build. The build id goes to the job summary. Uploads `whdl-engine-dist` (`packages/engine/dist`) and `nvc-wasm-cli` (`_build/dist`) as artifacts |
+| `test` | `npm ci`, then `test:unit`, `test:node`, `test:types`, Playwright's Chromium and `test:web`, then `scripts/export.mjs` (all standards, and 2008 alone). The CodeLab comparison in `test:node` is skipped: CI has no CodeLab checkout |
+| `regress` | `build/build-native.sh`, then `tests/regress/run.mjs --baseline` against `tests/regress/results/regress-<NVC commit>.json`. Uploads the results as `regress-results` |
 
 ## Provenance and licence
 

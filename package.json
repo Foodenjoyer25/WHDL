@@ -15,13 +15,14 @@
     "test:node": "node --test tests/node/*.test.mjs",
     "test:web": "node tests/web/client.test.mjs && node tests/web/demo.test.mjs",
     "test:types": "tsc -p tests/types",
-    "test:regress": "node tests/regress/run.mjs --nvc-src third_party/nvc --wasm _build/dist"
+    "test:regress": "node tests/regress/run.mjs --nvc-src third_party/nvc --native _build/native/install/bin/nvc --wasm _build/dist --baseline tests/regress/results/regress-2e35844.json"
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "playwright": "1.63.0",
     "typescript": "^5.9.0"
   }
 }

@@ -4,13 +4,16 @@
  * and compare them: same exit status and same output (after normalising temporary paths).
  *
  *   node tests/regress/run.mjs --nvc-src <nvc checkout> --native <native nvc> --wasm <dist dir>
- *        [--jobs 4] [--only name,name] [--json out.json] [--keep]
+ *        [--jobs 4] [--only name,name] [--json out.json] [--keep] [--baseline results/regress-<commit>.json]
  *
  * Selection: the tests whose flags are only normal / gold / fail / 2008 / 2019 / stop=T (the same subset as
  * the nvc-wasm README). Commands follow test/run_regr.c:
  *   nvc --std=S -a <name>.vhd -e <name> -O0 -r [--stop-time=T] <name>
  * and, for "fail" tests, analysis and elaboration first, then the run alone (which must fail).
  * A test is also checked against its gold file when it has one (every gold line must appear in the output).
+ *
+ * With --baseline, the exit status is 1 unless the result matches that earlier run: the same tests, the same set of
+ * tests that differ from native, and no gold file newly failing. CI runs it against the results of the pinned commit.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,12 +23,13 @@ import { spawn } from 'node:child_process';
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
 const NVC_SRC = path.resolve(opt('--nvc-src'));
-const NATIVE = opt('--native');
+const NATIVE = /[\\/]/.test(opt('--native', '')) ? path.resolve(opt('--native')) : opt('--native');   // a path, or a name on PATH
 const WASM = path.resolve(opt('--wasm'));
 const JOBS = Number(opt('--jobs', os.cpus().length));
 const ONLY = opt('--only') ? new Set(opt('--only').split(',')) : null;
 const JSON_OUT = opt('--json');
 const KEEP = argv.includes('--keep');
+const BASELINE = opt('--baseline');
 const TIMEOUT = Number(opt('--timeout', 300)) * 1000;
 const REGRESS = path.join(NVC_SRC, 'test', 'regress');
 const ALLOWED = new Set(['normal', 'gold', 'fail', '2008', '2019', 'stop']);
@@ -138,3 +142,22 @@ const summary = {
 console.log('\n' + JSON.stringify(summary, null, 1));
 console.log('different: ' + results.filter(r => !r.same).map(r => r.name).join(' '));
 if (JSON_OUT) fs.writeFileSync(JSON_OUT, JSON.stringify({ summary, results }, null, 1));
+
+if (BASELINE) {
+  const base = JSON.parse(fs.readFileSync(BASELINE, 'utf8'));
+  if (ONLY) base.results = base.results.filter(r => ONLY.has(r.name));
+  const names = rs => new Set(rs.map(r => r.name));
+  const minus = (a, b) => [...a].filter(x => !b.has(x));
+  const was = new Map(base.results.map(r => [r.name, r]));
+  const problems = [];
+  const added = minus(names(results), names(base.results)), removed = minus(names(base.results), names(results));
+  if (added.length || removed.length) problems.push(`test list changed: +[${added.join(' ')}] -[${removed.join(' ')}]`);
+  const diffNow = names(results.filter(r => !r.same)), diffBefore = names(base.results.filter(r => !r.same));
+  const newDiff = minus(diffNow, diffBefore), fixed = minus(diffBefore, diffNow).filter(n => was.has(n) && !removed.includes(n));
+  if (newDiff.length) problems.push(`newly different from native: ${newDiff.join(' ')}`);
+  if (fixed.length) problems.push(`now identical (update the baseline): ${fixed.join(' ')}`);
+  const goldLost = results.filter(r => r.wasmGold === false && was.get(r.name)?.wasmGold === true).map(r => r.name);
+  if (goldLost.length) problems.push(`gold file no longer matched: ${goldLost.join(' ')}`);
+  console.log(problems.length ? `\nbaseline ${BASELINE}: MISMATCH\n  ${problems.join('\n  ')}` : `\nbaseline ${BASELINE}: ok`);
+  if (problems.length) process.exitCode = 1;
+}

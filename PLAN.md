@@ -186,6 +186,11 @@ an application needs to bundle it into its own code.
   Add Playwright smoke tests in Chromium for the worker path, and publish the build artefacts.
 - Run a subset of NVC's own regression suite against the wasm build, to catch regressions when NVC is updated.
 
+**CI set up** (`.github/workflows/ci.yml`, described in [build/README.md](build/README.md#ci)): the Docker build with
+the image layers and the build output cached, the artefacts uploaded; the Node, type and Chromium tests; and NVC's
+regression subset against a native build, checked against the committed baseline (995/1002 identical, the 7 known
+differences). Still to do: the three-way comparison with CodeLab's simulator and GHDL, which needs the CodeLab cases.
+
 ### Phase 5: polish (as needed)
 - Waveforms: stream FST, or show signal changes during the run, for long simulations. Consider embedding a
   WASM waveform viewer for big designs and keeping `vhdl-wave.js` for small ones.
