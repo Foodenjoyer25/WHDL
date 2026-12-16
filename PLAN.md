@@ -1,0 +1,178 @@
+# WHDL — plan for a client-side VHDL simulator
+
+Goal: compile and simulate real VHDL (analysis, elaboration, run, waveforms) **entirely in the browser**, with
+GHDL-level language coverage, so that a web app (first user: CodeLab) needs no server to run student designs.
+
+## 1. Where we start
+
+CodeLab already ships a hand-written JavaScript VHDL simulator (`public/js/vhdl-parse.js`, 928 lines;
+`public/js/vhdl-sim.js`, 2,224 lines). It runs in the browser and in Node, uses delta cycles, drivers and
+std_logic resolution, and supports std_logic_1164, numeric_std and std_logic_unsigned. `scripts/vhdl-ghdl-compare.js`
+shows it matches GHDL on the 20 course designs and 13 test cases. It is a **course subset**: it rejects
+multi-dimensional arrays, `math_real`, `numeric_bit`, extended identifiers, `?=` / `??`, partial port association and
+`inout` ports bound to expressions, and it has no user packages with bodies, records, access types, files or
+configurations. Bringing it to GHDL coverage means writing a full VHDL front end: overload resolution, the
+IEEE packages, and 2008 generics and contexts. That is years of work, so the plan does not take this route.
+
+Prior art for running a real simulator in WebAssembly (as of December 2026):
+
+| Project | Approach | State |
+|---|---|---|
+| [nvc-wasm](https://github.com/fpgator/nvc-wasm) (fork of UnsignedChad/nvc-wasm) | [NVC](https://github.com/nickg/nvc) (C) built with Emscripten, LLVM/x86 JIT off, NVC's **bytecode interpreter** (`jit-interp.c`) runs the design | Runs in **Node**; 956 of 963 upstream regression tests match native. Fails: STD.ENV 2019 foreign calls (no libffi/dlopen). Browser build not provided (links with `NODERAWFS`). IEEE 93/08/19 libraries. |
+| [ghdl-wasm](https://github.com/UnsignedChad/ghdl-wasm) | New GHDL `ortho` back end in Ada that emits WAT per design | WAT emission works on 8 circuits (10–86 KB each); **no scheduler yet**: "in-browser execution is blocked", VHDL-2008 untested |
+| vhdl.ai / VHDLive | Closed product built on the GHDL port above | Claims NEORV32 runs in the browser; beta, no technical details |
+
+## 2. Decision
+
+**Core engine: NVC compiled to WebAssembly, running its interpreter in a Web Worker.** It has a proven path
+(about 99% of NVC's own regression suite), covers VHDL-93/2002/2008/2019 with the IEEE libraries, needs no
+code generation at run time, and the same `.wasm` runs in Node, so server-side grading can use the exact same
+engine. NVC accepts the same sources as GHDL for everything CodeLab teaches. Its command-line model
+(`-a`, `-e`, `-r`, `--stop-time`, `--wave`) maps one-to-one onto the API below.
+
+**Keep the CodeLab JS simulator as the fast path.** It starts instantly (no download), gives French
+error messages and drives the existing auto-stimulus and equivalence grading. The app tries it first and switches
+to the WASM engine when the design is outside its subset (`VhdlError.kind === 'unsupported'`) or when the user asks.
+
+**Track GHDL-wasm, don't build on it now.** If it gets a working scheduler, it could become a second back end
+behind the same interface. Its per-design compiled WASM should eventually run faster than an interpreter.
+
+Rejected for now: writing a full simulator in JS/TS (see §1); building GHDL with GNAT-LLVM for wasm32 (no maintained
+Ada→wasm toolchain); running a server-side GHDL behind an API (not client-side, which is the point).
+
+### Licence (decide before writing code)
+
+NVC is **GPL-3.0**. CodeLab is MIT. The plan is:
+- WHDL (this repo) is **GPL-3.0**: the build scripts, the NVC patches and the engine package that wraps the wasm.
+- The web app loads the engine as a separate file and talks to it only through `postMessage` (aggregation, not
+  linking). Each deployment links to WHDL's source and to the exact NVC commit it was built from.
+- If that is not acceptable, the only alternatives are the GPL-2.0+ GHDL port (same issue) or the from-scratch JS route.
+
+## 3. Architecture
+
+```
+web app (CodeLab, MIT)
+  └─ @whdl/client (TS, tiny)  ── postMessage ──►  whdl-worker.js (Web Worker)
+                                                    ├─ nvc.wasm (WebAssembly.Module compiled once, cached)
+                                                    ├─ ieee+std libraries  (prebuilt, packed, loaded into MEMFS)
+                                                    └─ fresh instance per job  → MEMFS work/ dir → VCD/FST → events
+```
+
+- **One instance per job.** NVC is written as a process that exits, so the worker keeps the compiled
+  `WebAssembly.Module` and instantiates a fresh one for each analyse/elaborate/run. That avoids leftover global
+  state, and instantiating is cheap once the module is compiled.
+- **Libraries.** `std`, `ieee` (and later `vital`, `ieee.math_*`, `nvc` helpers) are analysed at **build time**
+  by the native build of the same NVC commit (or the wasm build under Node) and shipped as one packed archive.
+  They are mounted read-only in MEMFS. The user's `work` library lives in MEMFS and can be saved to IndexedDB (IDBFS)
+  for multi-file projects.
+- **Filesystem.** Replace `NODERAWFS` with `MEMFS` (browser) and `NODEFS` (Node), selected at start-up. Build with
+  `-sMODULARIZE -sEXPORT_ES6 -sALLOW_MEMORY_GROWTH -sEXIT_RUNTIME=0`, and set `-sMAXIMUM_MEMORY` to a deliberate cap.
+- **Threads.** Start **single-threaded** (`NVC_WASM_THREADS=0`), so there is no `SharedArrayBuffer` and
+  no COOP/COEP headers to configure. Add a pthreads build later only if profiling shows it helps.
+- **Stopping.** Enforce `--stop-time` and a step limit, use a wall-clock timeout, and stop with `worker.terminate()`.
+  A runaway simulation then never freezes the page.
+
+### Engine API (`@whdl/client`)
+
+```ts
+type Std = '1993' | '2002' | '2008' | '2019';
+interface SourceFile { name: string; text: string; library?: string }   // default library: work
+interface Diagnostic { file: string; line: number; col: number; severity: 'note'|'warning'|'error'; message: string }
+
+interface Engine {
+  ready(): Promise<{ version: string; std: Std[] }>;
+  analyze(files: SourceFile[], opts?: { std?: Std; relaxed?: boolean }): Promise<Diagnostic[]>;
+  elaborate(top: string, opts?: { generics?: Record<string, string>; arch?: string }): Promise<Diagnostic[]>;
+  run(top: string, opts: {
+    stopTime: string;                 // '1 us'
+    waves?: 'vcd' | 'fst' | false;
+    signals?: string[];               // subset to dump; default: top-level signals
+    timeoutMs?: number;
+  }): AsyncIterable<
+      | { kind: 'report'; time: string; severity: string; message: string }
+      | { kind: 'stdout'; text: string }
+      | { kind: 'waves'; format: 'vcd' | 'fst'; data: Uint8Array }
+      | { kind: 'done'; endTime: string; status: 'finished' | 'stopped' | 'failure' | 'timeout' }>;
+  abort(): void;
+}
+```
+
+Diagnostics come from parsing NVC's stderr (`file:line:col`) at first; an NVC message-callback hook is a later
+improvement. The results adapter turns the VCD into the `{ signal: [{t, v}] }` histories that CodeLab's
+`vhdl-wave.js` viewer and `equivalence()` grading already use, so the UI and grading do not change.
+
+## 4. Phases
+
+Estimates assume one developer who knows the web stack but not the NVC internals.
+
+### Phase 0: spike, go/no-go (≈1–2 weeks)
+- Build nvc-wasm from **current upstream NVC** (UnsignedChad's JIT signature fixes were merged as PR #1549).
+  Keep our own copy of `nvc-wasm.patch` and rebase it.
+- Run it under Node on CodeLab's 20 course designs and 13 `scripts/vhdl-cases`, and compare the results with GHDL
+  using the existing `vhdl-ghdl-compare.js` logic.
+- Measure: `.wasm` size (raw/brotli), library bundle size, cold start, warm start, and run time of the course
+  designs and of one large design (e.g. NEORV32 to 160 µs). Compare with native NVC and the JS simulator.
+- **Go** if all CodeLab cases match, the brotli download (wasm plus libraries) is a few MB at most, and a course
+  testbench finishes in under 1 s warm on a mid-range laptop. **No-go** otherwise: re-plan around the JS-simulator
+  extension or the GHDL back end.
+
+### Phase 1: browser build (≈2 weeks)
+- `build/`: a reproducible Emscripten build (Docker image pinning emsdk and the NVC commit). Outputs `nvc.mjs`,
+  `nvc.wasm` and `libs.pack`.
+- Switch the filesystem from NODERAWFS to MEMFS/NODEFS, preload libraries, make every flag explicit, and run
+  the library build with `-j1` (`flock` is a no-op under Emscripten).
+- A minimal HTML page that analyses, elaborates and runs a counter testbench and prints its reports.
+
+### Phase 2: engine package (≈2 weeks)
+- `packages/engine`: the worker, one instance per job, the job queue, timeouts and abort.
+- `packages/client`: the typed API above, plus a stderr-to-`Diagnostic` parser and a VCD parser.
+- Load the wasm lazily, cache it with the Cache API, and use `WebAssembly.compileStreaming`. Send progress events
+  while it downloads.
+
+### Phase 3: CodeLab integration (≈1–2 weeks)
+- Engine selection in `editor.js` / `app-lesson.js`: the JS simulator first, then WHDL when the design is
+  `unsupported` or when the user ticks "full simulator".
+- Grading: `equivalence()` runs on histories from either engine. Server-side checks (`lib/vhdl-check.js`) gain
+  `VHDL_ENGINE=whdl`, which loads the same wasm in a Node worker. This replaces the optional native GHDL.
+- Labo VHDL: multi-file projects, a library list, and VCD download.
+- Offline: a service worker caches the engine, so simulation works with no network after the first visit.
+
+### Phase 4: conformance and CI (ongoing, starts in phase 0)
+- Generalise `vhdl-ghdl-compare.js` into a three-way comparison (JS simulator, WHDL, native GHDL) that runs on every PR.
+- GitHub Actions: build the wasm in the pinned Docker image, cache emsdk, and run the conformance cases under Node.
+  Add Playwright smoke tests in Chromium for the worker path, and publish the build artefacts.
+- Run a subset of NVC's own regression suite against the wasm build, to catch regressions when NVC is updated.
+
+### Phase 5: polish (as needed)
+- Waveforms: stream FST, or show signal changes during the run, for long simulations. Consider embedding a
+  WASM waveform viewer for big designs and keeping `vhdl-wave.js` for small ones.
+- Translate the most common NVC diagnostics into French, or add hints, keyed on message ID.
+- Optional pthreads build behind cross-origin isolation (COOP/COEP headers in `vercel.json`).
+- Persist projects in IndexedDB, and share them through a URL-encoded or uploaded project file.
+- Add the GHDL-wasm back end behind the same `Engine` interface if that project gets a working scheduler.
+
+## 5. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Interpreter too slow for large designs | Measured in phase 0. Course-sized designs are small. Fall back to the JS simulator for those, and to a server or native tool for SoC-size ones. |
+| Download size on mobile | Lazy load, brotli compression, Cache API and a service worker. Ship only the `std`, `ieee` and `nvc` libraries by default. |
+| Upstream NVC changes break the patch | Pin the NVC commit, rebase on purpose, and keep the regression subset in CI. Offer the patch upstream (`__EMSCRIPTEN__` guards). |
+| GPL obligations | Keep the GPL engine in this repo, with a source link in the app (§2). |
+| Memory blow-ups or infinite loops | A memory cap, `--stop-time`, a step limit, a timeout and `worker.terminate()`. |
+| Foreign / VHPI / STD.ENV-2019 calls | Not supported, and reported as a clear diagnostic. They are not needed for teaching. |
+
+## 6. Repository layout (target)
+
+```
+WHDL/
+  PLAN.md
+  LICENSE                      GPL-3.0
+  build/                       Dockerfile (emsdk + NVC pin), build.sh, nvc-wasm.patch
+  third_party/nvc/             git submodule, pinned
+  packages/engine/             worker + Emscripten glue
+  packages/client/             typed API, VCD and diagnostic parsers
+  tests/conformance/           cases + three-way comparison (from CodeLab's vhdl-cases)
+  examples/minimal.html        phase 1 demo
+  .github/workflows/build.yml
+```
