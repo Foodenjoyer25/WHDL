@@ -8,6 +8,7 @@
   "scripts": {
     "build": "build/build.sh",
     "serve": "node examples/serve.mjs",
+    "export": "node scripts/export.mjs",
     "test": "npm run test:unit && npm run test:node && npm run test:web",
     "test:unit": "node --test tests/unit/*.test.mjs",
     "test:node": "node --test tests/node/*.test.mjs",

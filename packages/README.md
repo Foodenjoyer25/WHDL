@@ -58,6 +58,21 @@ All types are in [`client/src/index.d.ts`](client/src/index.d.ts).
 - **Output limit.** A job sends at most `maxLines` lines (default 10000); the rest are counted in `droppedLines`,
   so a report in a tight loop cannot flood the page.
 
+## Vendoring into an application
+
+```sh
+npm run export -- ../codelab/public/vendor/whdl            # all standards
+npm run export -- dest --std 1993,2008                     # only some library packs
+```
+
+[`scripts/export.mjs`](../scripts/export.mjs) copies the engine (`engine/dist`, `engine/src`, the GPL text) and the
+client (`client/src`) into one directory with the same layout as `packages/`, so the relative paths between the
+files still hold, plus a `package.json` (`"type": "module"`, for Node inside a CommonJS project) and `WHDL.md`
+(WHDL commit, NVC commit, patches, build id, licences). The destination is replaced, but only if it is empty or a
+previous export. The server should send `nvc.wasm` as `application/wasm` (compressed: 2.7 MB → 0.8 MB; the
+`.pack` files are already compressed) and allow `'wasm-unsafe-eval'` and `worker-src 'self'` in its CSP.
+CodeLab's integration (`public/js/vhdl-whdl.js`, `lib/vhdl-whdl.js`) is an example of a client on top of it.
+
 ## Protocol (worker side)
 
 Described in [`engine/src/host.js`](engine/src/host.js): `init` → `progress`* → `ready`; `job` → `progress`* →
