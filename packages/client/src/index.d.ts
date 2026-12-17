@@ -77,6 +77,8 @@ export interface RunOptions extends ElaborateOptions {
   waves?: 'vcd' | 'fst' | false;
   /** Glob patterns of signals to dump (NVC's --include), e.g. ['tb.*']. Default: all signals. */
   signals?: string[];
+  /** Also dump arrays of composite types (arrays of vectors, memories). Default false: NVC leaves them out. */
+  dumpArrays?: boolean;
   /** Severity that makes the run end in failure. Default 'error'. */
   exitSeverity?: 'note' | 'warning' | 'error' | 'failure';
   std?: Std;
@@ -108,6 +110,8 @@ export type RunEvent =
   | { kind: 'stdout'; text: string }
   | { kind: 'stderr'; text: string }
   | { kind: 'waves'; format: 'vcd' | 'fst'; data: Uint8Array }
+  /** The simulation time, about four times a second while a run goes on (not for runs shorter than that). */
+  | { kind: 'progress'; nowFs: number; time: string }
   | { kind: 'done'; status: RunStatus; code: number | null; endFs: number; endTime: string; nextFs: number | null }
   | { kind: 'error'; message: string };
 
@@ -163,7 +167,8 @@ export class TimeoutError extends Error { name: 'TimeoutError' }
 // Parsers
 
 export function parseLine(text: string):
-  | Diagnostic | Report | { kind: 'summary'; nowFs: number; deltas: number; nextFs: number | null } | null;
+  | Diagnostic | Report | { kind: 'summary'; nowFs: number; deltas: number; nextFs: number | null }
+  | { kind: 'progress'; nowFs: number } | null;
 export function parseDiagnostics(lines: string | string[]): Array<Diagnostic | Report>;
 export function isError(d: { severity: Severity }): boolean;
 /** Exact time in fs from '1.5 us', '10ns' or a number of fs. */

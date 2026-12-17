@@ -61,6 +61,7 @@ await check('analysis errors are reported and link to their line', async () => {
   await waitStatus(/^(Finished|Stopped|Failed|Did not run)/);
   assert.match(await status(), /^Did not run: 1 error\(s\)/);
   assert.match(await out(), /line 18: error: logical operators "or" and "and" cannot be mixed without parentheses/);
+  assert.match(await out(), /hint: VHDL gives or and and no precedence over each other/);
   await page.click('#out a.loc');
   const sel = await page.evaluate(() => { const t = document.getElementById('src'); return t.value.slice(t.selectionStart, t.selectionEnd); });
   assert.match(sel, /count <= count \+ 1 or rst and clk;/);
@@ -71,7 +72,7 @@ await check('Stop ends a runaway simulation and the engine restarts', async () =
   await page.fill('#stop', '1000 sec');
   await page.click('#run');
   await page.waitForTimeout(1500);
-  assert.match(await status(), /^Running/);
+  assert.match(await status(), /^Running… \d+ (fs|ps|ns|us|ms|sec)$/);   // the simulation time, live
   await page.click('#stopBtn');
   await waitStatus(/ready in/);
   await page.fill('#stop', '200 ns');

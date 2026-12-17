@@ -5,7 +5,7 @@
  *   <dest>/engine/dist/   nvc.mjs, nvc.wasm, libs-*.pack, manifest.json      (GPL-3.0-or-later, built by build/build.sh)
  *   <dest>/engine/src/    worker.js, node-worker.js, host.js, core.js, loader.js  (GPL-3.0-or-later)
  *   <dest>/LICENSE       the GPL text (GPL-3.0-or-later, for the engine and the client)
- *   <dest>/client/src/    index.js, node.js, vcd.js, diagnostics.js and their .d.ts
+ *   <dest>/client/src/    every file of packages/client/src: index.js, node.js, messages.js, … and their .d.ts
  *   <dest>/package.json   {"type":"module"}, so Node loads the files as ES modules inside a CommonJS project
  *   <dest>/WHDL.md        where the files come from: WHDL commit, NVC commit, patches, build id, licences
  *
@@ -52,7 +52,7 @@ fs.writeFileSync(path.join(out, 'engine/dist/manifest.json'), JSON.stringify(m, 
 for (const f of ['worker.js', 'node-worker.js', 'host.js', 'core.js', 'loader.js'])
   copy(path.join(root, 'packages/engine/src', f), path.join(out, 'engine/src', f));
 copy(path.join(root, 'LICENSE'), path.join(out, 'LICENSE'));
-for (const f of ['index.js', 'node.js', 'vcd.js', 'diagnostics.js', 'index.d.ts', 'node.d.ts'])
+for (const f of fs.readdirSync(path.join(root, 'packages/client/src')).filter(f => /\.(js|d\.ts)$/.test(f)))
   copy(path.join(root, 'packages/client/src', f), path.join(out, 'client/src', f));
 fs.writeFileSync(path.join(out, 'package.json'), '{ "type": "module", "private": true }\n');
 
@@ -91,7 +91,7 @@ serving them counts) must make that source available to the people who receive t
 \`\`\`
 engine/dist/   nvc.mjs, nvc.wasm, libs-*.pack, manifest.json
 engine/src/    worker.js (browser), node-worker.js (Node), host.js, core.js, loader.js
-client/src/    index.js (createEngine), node.js (createNodeEngine), vcd.js, diagnostics.js, *.d.ts
+client/src/    index.js (createEngine), node.js (createNodeEngine), messages.js (explain), vcd.js, diagnostics.js, *.d.ts
 \`\`\`
 
 Browser: \`new Worker('<base>/engine/src/worker.js', { type: 'module' })\`, files loaded from \`engine/dist/\`.

@@ -135,6 +135,7 @@ async function runNvc(root, c) {
       const p = parseLine(l);
       if (!p) res.other.push(l);
       else if (p.kind === 'summary') res.summary = p;
+      else if (p.kind === 'progress') continue;
       else (p.kind === 'report' ? res.reports : res.diagnostics).push(p);
     }
     res.code = r.code;

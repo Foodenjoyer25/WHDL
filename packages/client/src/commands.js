@@ -39,6 +39,7 @@ export function runArgs(std, unit, o) {
   if (waves) {
     a.push(`--wave=wave.${waves}`, `--format=${waves}`);
     for (const s of o.signals || []) a.push(`--include=${s}`);
+    if (o.dumpArrays) a.push('--dump-arrays');
   }
   return { args: a, waves };
 }

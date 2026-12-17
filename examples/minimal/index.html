@@ -31,6 +31,7 @@
   #out .warning { color: #b45309; }
   #out a.loc { color: inherit; text-decoration: underline dotted; cursor: pointer; }
   #out .t { color: var(--muted); }
+  #out .hint { color: var(--muted); padding-left: 2em; }
   progress { width: 220px; vertical-align: middle; margin-left: 8px; }
 </style>
 </head>
@@ -111,6 +112,7 @@ end architecture;
 
 <script type="module">
   import { createEngine, isError } from '../../packages/client/src/index.js';
+  import { explain } from '../../packages/client/src/messages.js';
 
   const $ = id => document.getElementById(id);
   // The engine files: packages/engine/dist/ by default, or ?base=/somewhere/ (nvc.mjs, nvc.wasm, libs-*.pack)
@@ -154,6 +156,9 @@ end architecture;
       line.append(`${ev.severity}: ${ev.message}`);
     }
     $('out').append(line);
+    // what to do about it, for the messages @whdl/client/messages knows
+    const hint = (ev.kind === 'diagnostic' || ev.kind === 'report') && explain(ev, { lang: 'en' }).hint;
+    if (hint) $('out').append(Object.assign(document.createElement('div'), { className: 'hint', textContent: `hint: ${hint}` }));
   }
 
   function selectLine(n) {
@@ -181,7 +186,10 @@ end architecture;
     try {
       const r = await engine.simulate({
         std: $('std').value, top: $('top').value.trim(), stopTime: $('stop').value.trim() || undefined,
-        files: { 'design.vhd': $('src').value }, onEvent: ev => { if (ev.kind !== 'done' && ev.kind !== 'waves') print(ev); }
+        files: { 'design.vhd': $('src').value }, onEvent: ev => {
+          if (ev.kind === 'progress') status(`Running… ${ev.time}`);
+          else if (ev.kind !== 'done' && ev.kind !== 'waves') print(ev);
+        }
       }).result;
       const [text, cls] = describe(r);
       status(`${text} in ${r.ms} ms.`, cls);

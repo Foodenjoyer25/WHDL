@@ -111,6 +111,7 @@ jobs:
           node scripts/export.mjs "$RUNNER_TEMP/whdl-export"
           node scripts/export.mjs "$RUNNER_TEMP/whdl-export-08" --std 2008
           find "$RUNNER_TEMP/whdl-export-08" -maxdepth 2 | sort
+          node scripts/check-export.mjs "$RUNNER_TEMP/whdl-export-08"
 
   conformance:
     name: Conformance (WHDL vs native NVC, GHDL, Chromium)

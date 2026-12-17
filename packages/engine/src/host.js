@@ -51,8 +51,10 @@ export function serve({ post, loader }) {
     const r = await core.job({
       std: msg.std, files: msg.files, steps: msg.steps, outputs: msg.outputs, keep: msg.keep, env: msg.env,
       onLine: (stream, text) => {
-        // #run-summary always goes through: the client needs it to report how the run ended
-        if (lines < maxLines || text.startsWith('#run-summary ')) { lines++; post({ type: 'line', id: msg.id, stream, text }); }
+        // #run-summary and #run-progress always go through and do not count: the client needs them to report how
+        // the run goes and ends
+        if (text.startsWith('#run-')) post({ type: 'line', id: msg.id, stream, text });
+        else if (lines < maxLines) { lines++; post({ type: 'line', id: msg.id, stream, text }); }
         else dropped++;
       }
     });

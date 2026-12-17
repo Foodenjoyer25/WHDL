@@ -49,9 +49,10 @@ measurable time.
 
 NVC is built single-threaded and interpreter-only (`--disable-llvm --without-system-cc`), so no `SharedArrayBuffer`
 or COOP/COEP headers are needed. `build.sh` applies every `patches/*.patch`, in name order, to the submodule in
-place; the submodule is marked `ignore = dirty`, so the applied patches do not show in `git status`. All five patches
+place; the submodule is marked `ignore = dirty`, so the applied patches do not show in `git status`. All six patches
 apply cleanly, in name order, to a fresh checkout of `2e35844`. Each touches its own files, except the two VCD patches,
-which change different functions of `src/rt/wave.c`; the others can be regenerated with
+which change different functions of `src/rt/wave.c`, and `whdl-run-progress.patch`, which changes `model_run` in
+`src/rt/model.c` after `nvc-wasm.patch`. The others can be regenerated with
 `git -C third_party/nvc diff -- <its files>`. Only `nvc-wasm.patch` is specific to WebAssembly:
 
 | Patch | Files | For |
@@ -60,6 +61,7 @@ which change different functions of `src/rt/wave.c`; the others can be regenerat
 | `vcd-no-signals.patch` | `src/rt/wave.c` | upstream bug: `--format=vcd` on a design without signals |
 | `vcd-port-alias.patch` | `src/rt/wave.c` | upstream bug: a port bound to part of a signal dumped as the whole signal |
 | `vhdl-mixed-logical-ops.patch` | `src/parse.c`, `test/test_parse.c`, `test/parse/logical_mix.vhd` | upstream bug: `a or b and c` |
+| `whdl-run-progress.patch` | `src/rt/model.c` | embedders: the simulation time during a run |
 | `whdl-run-summary.patch` | `src/nvc.c` | embedders: how a run ended |
 
 ## The patches
@@ -132,6 +134,14 @@ NVC prints nothing at the end of a run otherwise, so a client cannot tell a run 
 one that ran out of events, nor when it ended. `@whdl/client` sets the variable and parses the line. Without it,
 NVC's output is unchanged.
 
+### whdl-run-progress.patch
+
+With the same variable set, `nvc -r` also prints `#run-progress now=<fs>` to stderr about four times a second while
+the run goes on (the wall clock is read every 64 cycles; a run shorter than a quarter of a second prints none).
+`@whdl/client` turns it into `progress` events, so an application can show how far a long simulation has got.
+The check costs nothing measurable: 20 ms of a 100 MHz clock (4 million cycles, five progress lines) took 1.39–1.59 s
+with it and 1.38–1.43 s without, in the wasm CLI.
+
 ## Tests
 
 `tests/regress/run.mjs` runs NVC's own regression tests on the wasm CLI and on a native NVC built from the same
@@ -149,7 +159,7 @@ With `--baseline`, the run fails unless it matches the committed results: the sa
 differ from native, and no gold file newly failing. After an NVC update, run it with `--json` and commit the result as
 `tests/regress/results/regress-<short commit>.json`; CI looks for the file named after the pinned commit.
 
-Result for `2e35844` with all five patches ([results/regress-2e35844.json](../tests/regress/results/regress-2e35844.json)):
+Result for `2e35844` with all six patches ([results/regress-2e35844.json](../tests/regress/results/regress-2e35844.json)):
 
 | | |
 |---|---|

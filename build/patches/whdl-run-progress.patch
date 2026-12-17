@@ -1,0 +1,32 @@
+diff --git a/src/rt/model.c b/src/rt/model.c
+index d3019c4..c363a7d 100644
+--- a/src/rt/model.c
++++ b/src/rt/model.c
+@@ -3420,9 +3420,26 @@ void model_run(rt_model_t *m, uint64_t stop_time)
+ 
+    run_callbacks(m, START_OF_SIMULATION);
+ 
+-   while (!should_stop_now(m, stop_time))
++   // For embedders: with NVC_RUN_SUMMARY set, print the simulation time to
++   // stderr about four times a second while the run goes on
++   const bool progress = getenv("NVC_RUN_SUMMARY") != NULL;
++   uint64_t last_progress = progress ? get_timestamp_us() : 0;
++   unsigned cycles = 0;
++
++   while (!should_stop_now(m, stop_time)) {
+       model_cycle(m);
+ 
++      if (progress && (++cycles & 63) == 0) {
++         const uint64_t now_us = get_timestamp_us();
++         if (now_us - last_progress >= 250000) {
++            last_progress = now_us;
++            fflush(stdout);
++            fprintf(stderr, "#run-progress now=%" PRIu64 "\n", m->now);
++            fflush(stderr);
++         }
++      }
++   }
++
+    run_callbacks(m, END_OF_SIMULATION);
+ 
+    if (m->liveness)

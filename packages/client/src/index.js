@@ -140,8 +140,10 @@ export function createEngine(options = {}) {
   function collector() {
     const c = { log: [], diagnostics: [] };
     c.onLine = (stream, text) => {
+      const d = stream === 'stderr' ? parseLine(text) : null;
+      if (d && (d.kind === 'summary' || d.kind === 'progress')) return;
       c.log.push(text);
-      if (stream === 'stderr') { const d = parseLine(text); if (d && d.kind !== 'summary') c.diagnostics.push(d); }
+      if (d) c.diagnostics.push(d);
     };
     return c;
   }
@@ -209,6 +211,7 @@ export function createEngine(options = {}) {
       if (stream === 'stdout') { out.stdout.push(text); out.log.push(text); return emit({ kind: 'stdout', text }); }
       const p = parseLine(text);
       if (p && p.kind === 'summary') { out.summary = p; return; }
+      if (p && p.kind === 'progress') return emit({ kind: 'progress', nowFs: p.nowFs, time: formatFs(BigInt(p.nowFs)) });
       out.log.push(text);
       if (!p) return emit({ kind: 'stderr', text });
       if (p.kind === 'report') { out.reports.push(p); return emit(p); }

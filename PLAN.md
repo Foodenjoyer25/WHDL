@@ -205,7 +205,32 @@ Original scope:
   Add Playwright smoke tests in Chromium for the worker path, and publish the build artefacts.
 - Run a subset of NVC's own regression suite against the wasm build, to catch regressions when NVC is updated.
 
-### Phase 5: polish (as needed)
+### Phase 5: polish — **done 2026-12-17** for the engine; the rest belongs to the CodeLab integration
+- **Messages in plain words** (`@whdl/client/messages`): 44 of NVC's messages, translated into French and each with
+  a hint (French or English) on how to fix it, keyed on WHDL ids matched on NVC's text (NVC has no message ids).
+  The catalogue was built from 60 typical beginner mistakes (missing `use` clause, `=` for `<=`, widths, `else if`,
+  ports, drivers, `case` without `others`, runtime range errors, …), kept in `tests/fixtures/mistakes.mjs`: the Node
+  tests run each through the engine and check every diagnostic is explained, so an NVC update that rewords a message
+  fails CI. `explainStatus` says how a run ended. The demo page shows the hints.
+- **Live progress**: reports and output already reached the page as NVC printed them; a sixth patch
+  (`whdl-run-progress.patch`) prints the simulation time about four times a second, which the client turns into
+  `progress` events. The demo shows "Running… 2 ms". New run option `dumpArrays` (NVC's `--dump-arrays`).
+- **Found and fixed**: since phase 4, `scripts/export.mjs` left out `client/src/commands.js`, so an exported client
+  could not load. It now copies every client file, and CI loads the export and runs a design with it
+  (`scripts/check-export.mjs`).
+- **Multi-threaded build: not worth it, not built.** Outside its thread pool, NVC uses threads only to compile JIT
+  tiers in the background (`async_do(jit_async_cgen…)` in `src/jit/jit-core.c`), which the interpreter-only build
+  does not have; processes run one after the other in one thread. A pthreads build would gain nothing and would need
+  cross-origin isolation (COOP/COEP headers) on every page that embeds WHDL.
+- **GHDL in WebAssembly: not usable yet** (checked 2026-12-17). [ghdl-wasm](https://github.com/UnsignedChad/ghdl-wasm)
+  still says in-browser execution is blocked until a scheduler exists; its companion
+  [ghdl-browser](https://github.com/UnsignedChad/ghdl-browser) runs 20 of its 26 simple designs with a JavaScript
+  scheduler and crashes on `ieee.numeric_std`. The `Engine` interface can take a GHDL back end if that changes.
+- **Left to the application** (CodeLab, phase 3), since they are about the page and not the engine: saving
+  projects in IndexedDB and sharing them by URL or file; showing waveforms (CodeLab's `vhdl-wave.js` for small
+  designs, an embedded viewer for big ones; the engine gives the VCD at the end of the run, and the time during it).
+
+Original scope:
 - Waveforms: stream FST, or show signal changes during the run, for long simulations. Consider embedding a
   WASM waveform viewer for big designs and keeping `vhdl-wave.js` for small ones.
 - Translate the most common NVC diagnostics into French, or add hints, keyed on message ID.
@@ -235,6 +260,7 @@ WHDL/
   packages/engine/             worker + Emscripten glue
   packages/client/             typed API, VCD and diagnostic parsers
   tests/conformance/           cases + comparison with native NVC, GHDL and Chromium
+  tests/fixtures/mistakes.mjs  typical beginner mistakes, for the message catalogue
   tests/regress/               NVC's regression subset, wasm vs native, and its baseline
   examples/minimal/            phase 1 demo
   .github/workflows/ci.yml

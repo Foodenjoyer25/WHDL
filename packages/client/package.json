@@ -9,7 +9,8 @@
     ".": { "types": "./src/index.d.ts", "default": "./src/index.js" },
     "./node": { "types": "./src/node.d.ts", "default": "./src/node.js" },
     "./vcd": "./src/vcd.js",
-    "./diagnostics": "./src/diagnostics.js"
+    "./diagnostics": "./src/diagnostics.js",
+    "./messages": { "types": "./src/messages.d.ts", "default": "./src/messages.js" }
   },
   "types": "./src/index.d.ts",
   "files": ["src"],

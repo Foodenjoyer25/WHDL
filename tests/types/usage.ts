@@ -45,3 +45,13 @@ export async function node() {
     throw e;
   }
 }
+
+// messages
+import { explain, explainStatus, severityLabel, MESSAGE_IDS } from '@whdl/client/messages';
+const ex = explain({ message: 'no visible declaration for EN', severity: 'error' }, { lang: 'fr' });
+const exId: string | null = ex.id;
+const exHint: string | null = ex.hint;
+const st: string = explainStatus({ status: 'timeout', endTime: '0 fs' }).message;
+const lbl: string = severityLabel('fatal', 'en');
+const ids: string[] = MESSAGE_IDS;
+void exId; void exHint; void st; void lbl; void ids;

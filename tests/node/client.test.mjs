@@ -189,6 +189,44 @@ test('abort stops the run and cancels queued jobs; the session libraries survive
   assert.deepEqual(r.reports.map(x => x.message), ['hello']);
 });
 
+test('dumpArrays puts arrays of vectors in the VCD', async () => {
+  const src = 'entity mem is end;\narchitecture a of mem is type t is array (0 to 1) of bit_vector(1 downto 0); signal m : t; begin m(1) <= "11" after 1 ns; end;\n';
+  const vars = async o => {
+    const r = await engine.simulate({ files: { 'mem.vhd': src }, top: 'mem', ...o }).result;
+    return { notes: r.diagnostics.length, vars: parseVcd(new TextDecoder().decode(r.waves.data)).signals.length };
+  };
+  const without = await vars({}), withArrays = await vars({ dumpArrays: true });
+  assert.equal(without.notes, 1);    // "arrays of composite types such as T are not dumped by default, ..."
+  assert.equal(withArrays.notes, 0);
+  assert.ok(withArrays.vars > without.vars, JSON.stringify({ without, withArrays }));
+});
+
+test('a long run streams its reports and the simulation time as it goes', async () => {
+  const src = `entity long is end;
+architecture a of long is signal clk : bit := '0'; signal n : natural := 0;
+begin
+  clk <= not clk after 5 ns;
+  process (clk) begin
+    if clk = '1' then n <= n + 1; if n mod 100000 = 0 then report "tick"; end if; end if;
+  end process;
+end;`;
+  const t0 = Date.now();
+  const run = engine.simulate({ files: { 'long.vhd': src }, top: 'long', stopTime: '10 ms', waves: false });
+  const seen = [];
+  for await (const ev of run) if (ev.kind === 'report' || ev.kind === 'progress') seen.push({ ev, at: Date.now() - t0 });
+  const r = await run.result;
+  assert.equal(r.status, 'stopped');
+  const progress = seen.filter(s => s.ev.kind === 'progress').map(s => s.ev);
+  assert.ok(progress.length >= 1, `no progress in a ${r.ms} ms run`);
+  for (let i = 0; i < progress.length; i++) {
+    assert.ok(progress[i].nowFs > (i ? progress[i - 1].nowFs : 0) && progress[i].nowFs <= r.endFs);
+    assert.match(progress[i].time, /^\d+ (fs|ps|ns|us|ms)$/);
+  }
+  // the first report arrived while the run was still going, not with the result
+  assert.ok(seen[0].ev.kind === 'report' && seen[0].at < r.ms - 200, `first report at ${seen[0].at} ms of ${r.ms}`);
+  assert.ok(!r.log.some(l => l.startsWith('#run-')));
+});
+
 test('no download progress in Node (files are read from disk)', () => {
   assert.deepEqual(progress, []);
 });

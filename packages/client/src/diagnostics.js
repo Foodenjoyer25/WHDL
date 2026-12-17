@@ -58,6 +58,7 @@ export function formatFs(fs) {
  *   { kind: 'diagnostic', severity, message, file, line, col }
  *   { kind: 'report', severity, message, file, line, col, time, timeFs, delta }    (a message with a sim time)
  *   { kind: 'summary', nowFs, deltas, nextFs }                                       (#run-summary; nextFs null if idle)
+ *   { kind: 'progress', nowFs }                                                      (#run-progress, during a run)
  *   null for anything else
  */
 export function parseLine(text) {
@@ -65,6 +66,7 @@ export function parseLine(text) {
     const f = Object.fromEntries(text.slice(13).trim().split(/\s+/).map(kv => kv.split('=')));
     return { kind: 'summary', nowFs: Number(f.now), deltas: Number(f.deltas), nextFs: f.next === 'none' ? null : Number(f.next) };
   }
+  if (text.startsWith('#run-progress ')) return { kind: 'progress', nowFs: Number(text.slice(14).trim().replace(/^now=/, '')) };
   const m = LINE.exec(text);
   if (!m) return null;
   const d = {

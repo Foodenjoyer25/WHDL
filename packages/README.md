@@ -30,7 +30,7 @@ r.waves.data;    // the VCD (Uint8Array)
 // or step by step, keeping the analysed libraries between calls
 await engine.analyze([{ name: 'pkg.vhd', text: pkg, library: 'mylib' }, { name: 'tb.vhd', text: tb }]);
 await engine.elaborate('tb', { generics: { N: 8 } });
-for await (const ev of engine.run('tb', { stopTime: '100 ns' })) { /* report, stdout, waves, done */ }
+for await (const ev of engine.run('tb', { stopTime: '100 ns' })) { /* report, stdout, progress, waves, done */ }
 
 engine.abort();  // Stop button: terminates the worker; the next call starts a new one in milliseconds
 ```
@@ -38,6 +38,20 @@ engine.abort();  // Stop button: terminates the worker; the next call starts a n
 In Node, `import { createNodeEngine } from '@whdl/client/node'` gives the same API with the engine in a
 worker thread. Turning a VCD into CodeLab's trace format is `toTrace(parseVcd(text), { end: r.endFs })`.
 All types are in [`client/src/index.d.ts`](client/src/index.d.ts).
+
+**Messages in plain words.** `@whdl/client/messages` explains NVC's diagnostics, in French or English, with a hint
+on how to fix each one:
+
+```js
+import { explain, explainStatus } from '@whdl/client/messages';
+explain(d);                  // { id: 'undeclared', message: '« en » n\'est pas déclaré', hint: 'Vérifiez…', severity: 'erreur' }
+explain(d, { lang: 'en' });  // NVC's text, with an English hint
+explainStatus(r);            // { message: 'Simulation terminée à 30 ns.', hint: null }
+```
+
+It knows 44 messages, matched on NVC's text (NVC has no message ids; the ids are WHDL's). Others come back with
+`id: null` and NVC's text. `tests/fixtures/mistakes.mjs` holds 60 typical beginner mistakes; the Node tests run each
+through the engine and check that every diagnostic is explained, so an NVC update that rewords one is caught.
 
 ## How it works
 
@@ -55,6 +69,9 @@ All types are in [`client/src/index.d.ts`](client/src/index.d.ts).
 - **Messages.** NVC runs with `--messages=compact` (`file:line:col: severity: message`), and with
   `NVC_RUN_SUMMARY` set so that it prints one line at the end of a run: the final time and the next pending event.
   That line gives `status` (`stopped` when events remain past the stop time) and `endFs`.
+- **Live output.** Reports, stdout and diagnostics reach the page as NVC prints them, not at the end of the job. With
+  the same variable, NVC prints the simulation time about four times a second during a run: `progress` events
+  (`{ kind: 'progress', nowFs, time }`), for a "Running… 2 ms" display.
 - **Output limit.** A job sends at most `maxLines` lines (default 10000); the rest are counted in `droppedLines`,
   so a report in a tight loop cannot flood the page.
 - **Recursion depth.** NVC's interpreter recurses for each VHDL subprogram call. A browser worker allows about 2,000
@@ -86,7 +103,7 @@ Described in [`engine/src/host.js`](engine/src/host.js): `init` → `progress`* 
 ```sh
 npm test                         # all of the below except types and regress
 npm run test:unit                # parsers (node:test)
-npm run test:node                # the client against the real engine in Node; CodeLab traces if ../codelab exists
+npm run test:node                # the client and messages against the real engine in Node; CodeLab traces if ../codelab exists
 npm run test:web                 # Chromium (Playwright): caching, progress, timeout, the demo page
 npm run test:types               # index.d.ts against tests/types/usage.ts
 npm run test:conformance         # 39 designs: WHDL vs native NVC and GHDL (add --engines ...,browser for Chromium)
