@@ -39,16 +39,16 @@ In Node, `import { createNodeEngine } from '@whdl/client/node'` gives the same A
 worker thread. Turning a VCD into CodeLab's trace format is `toTrace(parseVcd(text), { end: r.endFs })`.
 All types are in [`client/src/index.d.ts`](client/src/index.d.ts).
 
-**Messages in plain words.** `@whdl/client/messages` explains NVC's diagnostics, in French or English, with a hint
+**Messages in plain words.** `@whdl/client/messages` explains NVC's diagnostics, in English (the default) or French, with a hint
 on how to fix each one:
 
 ```js
 import { explain, explainStatus } from '@whdl/client/messages';
-explain(d, { lang: 'en' });        // { id: 'undeclared', message: 'no visible declaration for EN', hint: 'Check the spelling…', severity: 'error' }
-explainStatus(r, { lang: 'en' });  // { message: 'Simulation finished at 30 ns.', hint: null }
+explain(d);        // { id: 'undeclared', message: 'no visible declaration for EN', hint: 'Check the spelling…', severity: 'error' }
+explainStatus(r);  // { message: 'Simulation finished at 30 ns.', hint: null }
 ```
 
-Without `lang`, the message, hint and severity come back in French. In English, `message` is NVC's own text.
+In English, `message` is NVC's own text. With `{ lang: 'fr' }`, the message, hint and severity come back in French.
 
 It knows 44 messages, matched on NVC's text (NVC has no message ids; the ids are WHDL's). Others come back with
 `id: null` and NVC's text. `tests/fixtures/mistakes.mjs` holds 60 typical beginner mistakes; the Node tests run each

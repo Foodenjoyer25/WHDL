@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Foodenjoyer25
 /*
- * NVC's diagnostics in plain words: the most common ones translated into French, each with a hint on how to fix it
- * (in French or English). Keyed on the message text, since NVC gives no message ids; the ids here are WHDL's own.
+ * NVC's diagnostics in plain words, each with a hint on how to fix it, in English (the default) or French; the most
+ * common ones are also translated into French. Keyed on the message text, since NVC gives no message ids; the ids here
+ * are WHDL's own.
  *
  *   import { explain, explainStatus } from '@whdl/client/messages';
- *   explain(d)                    // { id: 'undeclared', message: '« en » n'est pas déclaré', hint: '…', severity: 'erreur' }
- *   explain(d, { lang: 'en' })    // NVC's own message, with an English hint
- *   explainStatus(result)         // { message: 'Simulation terminée à 30 ns.', hint: null }
+ *   explain(d)                    // { id: 'undeclared', message: 'no visible declaration for EN', hint: 'Check the spelling…', severity: 'error' }
+ *   explain(d, { lang: 'fr' })    // the French translation, with a French hint
+ *   explainStatus(result)         // { message: 'Simulation finished at 30 ns.', hint: null }
  *
  * An unknown message gives { id: null, message: <NVC's text>, hint: null }. Identifiers are shown in lower case
  * (NVC prints them in upper case; VHDL is case-insensitive). The catalogue was built from what NVC prints for
@@ -280,17 +281,18 @@ const CATALOGUE = [
 /** The ids in the catalogue. */
 export const MESSAGE_IDS = CATALOGUE.map(e => e.id);
 
-/** The label of a severity: severityLabel('error', 'fr') -> 'erreur'. */
-export function severityLabel(severity, lang = 'fr') {
+/** The label of a severity: severityLabel('error', 'fr') -> 'erreur'. English by default. */
+export function severityLabel(severity, lang = 'en') {
   return (SEVERITY[lang] || SEVERITY.en)[severity] || severity;
 }
 
 /**
- * explain(diagnostic or report, { lang: 'fr' | 'en' }) -> { id, message, hint, severity }
+ * explain(diagnostic or report, { lang: 'en' | 'fr' }) -> { id, message, hint, severity }
+ * English by default.
  * id is null when the message is not in the catalogue: message is then NVC's text.
  */
-export function explain(d, { lang = 'fr' } = {}) {
-  if (lang !== 'fr' && lang !== 'en') throw new Error(`unknown language ${lang} (fr or en)`);
+export function explain(d, { lang = 'en' } = {}) {
+  if (lang !== 'en' && lang !== 'fr') throw new Error(`unknown language ${lang} (en or fr)`);
   const text = String(d.message).replace(/^\(init\):\s*/, '');
   for (const e of CATALOGUE) {
     if (e.when && !e.when.includes(d.severity)) continue;
@@ -301,8 +303,8 @@ export function explain(d, { lang = 'fr' } = {}) {
   return { id: null, message: text, hint: null, severity: severityLabel(d.severity, lang) };
 }
 
-/** How a run ended, in words: explainStatus(result, { lang }) -> { message, hint }. */
-export function explainStatus(r, { lang = 'fr' } = {}) {
+/** How a run ended, in words: explainStatus(result, { lang }) -> { message, hint }. English by default. */
+export function explainStatus(r, { lang = 'en' } = {}) {
   const fr = lang === 'fr';
   const at = r.endTime || '0 fs';
   switch (r.status) {

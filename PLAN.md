@@ -211,7 +211,7 @@ Original scope:
 
 ### Phase 5: polish — **done 2026-12-17** for the engine; the rest belongs to the CodeLab integration
 - **Messages in plain words** (`@whdl/client/messages`): 44 of NVC's messages, translated into French and each with
-  a hint (French or English) on how to fix it, keyed on WHDL ids matched on NVC's text (NVC has no message ids).
+  a hint (English by default, or French) on how to fix it, keyed on WHDL ids matched on NVC's text (NVC has no message ids).
   The catalogue was built from 60 typical beginner mistakes (missing `use` clause, `=` for `<=`, widths, `else if`,
   ports, drivers, `case` without `others`, runtime range errors, …), kept in `tests/fixtures/mistakes.mjs`: the Node
   tests run each through the engine and check every diagnostic is explained, so an NVC update that rewords a message

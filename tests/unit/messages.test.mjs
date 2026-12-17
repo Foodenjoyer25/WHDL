@@ -9,7 +9,7 @@ test('ids are unique', () => {
 });
 
 test('undeclared name, with the package that declares it', () => {
-  const x = explain(err('no visible declaration for TO_UNSIGNED'));
+  const x = explain(err('no visible declaration for TO_UNSIGNED'), { lang: 'fr' });
   assert.equal(x.id, 'undeclared');
   assert.equal(x.message, '« to_unsigned » n\'est pas déclaré');
   assert.match(x.hint, /ieee\.numeric_std/);
@@ -18,8 +18,9 @@ test('undeclared name, with the package that declares it', () => {
   assert.doesNotMatch(y.hint, /ieee/);
 });
 
-test('English keeps NVC\'s text and adds the hint', () => {
-  const x = explain(err('type of value INTEGER does not match type of target STD_LOGIC_VECTOR'), { lang: 'en' });
+test('English by default: NVC\'s text with a hint', () => {
+  const x = explain(err('type of value INTEGER does not match type of target STD_LOGIC_VECTOR'));
+  assert.deepEqual(explain(err('type of value INTEGER does not match type of target STD_LOGIC_VECTOR'), { lang: 'en' }), x);
   assert.equal(x.id, 'type-mismatch');
   assert.equal(x.message, 'type of value INTEGER does not match type of target STD_LOGIC_VECTOR');
   assert.match(x.hint, /to_unsigned/);
@@ -33,11 +34,11 @@ test('(init) prefix is dropped', () => {
 });
 
 test('parse errors name the construct and the likely cause', () => {
-  const x = explain(err('unexpected begin while parsing signal declaration, expecting one of := or ;'));
+  const x = explain(err('unexpected begin while parsing signal declaration, expecting one of := or ;'), { lang: 'fr' });
   assert.equal(x.message, '« begin » inattendu dans une déclaration de signal ; attendu : := ou ;');
   assert.match(x.hint, /« ; »/);
-  assert.match(explain(err('unexpected in while parsing signal declaration, expecting identifier')).hint, /mot réservé/);
-  assert.equal(explain(err('unexpected identifier while parsing if statement, expecting one of ** or then')).message,
+  assert.match(explain(err('unexpected in while parsing signal declaration, expecting identifier'), { lang: 'fr' }).hint, /mot réservé/);
+  assert.equal(explain(err('unexpected identifier while parsing if statement, expecting one of ** or then'), { lang: 'fr' }).message,
     'identifiant inattendu dans une instruction if ; attendu : ** ou then');
 });
 
@@ -48,8 +49,8 @@ test('mixed logical operators (WHDL\'s own error)', () => {
 });
 
 test('singular and plural', () => {
-  assert.match(explain(err('length of value 1 does not match length of target 4 for signal V')).message, /^la valeur a 1 élément,/);
-  assert.match(explain(err('length of value 6 does not match length of target 4')).message, /^la valeur a 6 éléments, la cible en a 4$/);
+  assert.match(explain(err('length of value 1 does not match length of target 4 for signal V'), { lang: 'fr' }).message, /^la valeur a 1 élément,/);
+  assert.match(explain(err('length of value 6 does not match length of target 4'), { lang: 'fr' }).message, /^la valeur a 6 éléments, la cible en a 4$/);
 });
 
 test('NVC\'s spelling of sensitivity', () => {
@@ -69,10 +70,12 @@ test('unknown text passes through', () => {
 });
 
 test('statuses', () => {
-  assert.equal(explainStatus({ status: 'finished', endTime: '1 us' }).message, 'Simulation terminée à 1 us.');
+  assert.equal(explainStatus({ status: 'finished', endTime: '1 us' }, { lang: 'fr' }).message, 'Simulation terminée à 1 us.');
   assert.equal(explainStatus({ status: 'error', endTime: null }, { lang: 'en' }).message, 'The design could not be compiled.');
   for (const status of ['finished', 'stopped', 'failure', 'error', 'timeout', 'aborted'])
     for (const lang of ['fr', 'en']) assert.ok(explainStatus({ status, endTime: '0 fs' }, { lang }).message);
-  assert.equal(severityLabel('warning'), 'avertissement');
+  assert.equal(severityLabel('warning', 'fr'), 'avertissement');
   assert.equal(severityLabel('fatal', 'en'), 'fatal error');
+  assert.equal(severityLabel('warning'), 'warning');
+  assert.equal(explainStatus({ status: 'finished', endTime: '1 us' }).message, 'Simulation finished at 1 us.');
 });
