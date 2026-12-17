@@ -13,3 +13,5 @@ git config user.email "112975360+Foodenjoyer25@users.noreply.github.com"
 Both the author and the committer must be `Foodenjoyer25 <112975360+Foodenjoyer25@users.noreply.github.com>`
 (GitHub's no-reply address for the account; do not use any other email). Check with
 `git log -1 --format='%an <%ae> | %cn <%ce>'` before pushing.
+
+Do not add a `Co-Authored-By` line (for Claude or anyone else) to commit messages.
