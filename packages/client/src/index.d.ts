@@ -112,7 +112,10 @@ export type RunEvent =
   | { kind: 'stdout'; text: string }
   | { kind: 'stderr'; text: string }
   | { kind: 'waves'; format: 'vcd' | 'fst'; data: Uint8Array }
-  /** The simulation time, about four times a second while a run goes on (not for runs shorter than that). */
+  /**
+   * The simulation time, about four times a second while a run goes on (not for runs shorter than that).
+   * `time` is rounded for display ('6.47 ms'); `nowFs` is exact.
+   */
   | { kind: 'progress'; nowFs: number; time: string }
   | { kind: 'done'; status: RunStatus; code: number | null; endFs: number; endTime: string; nextFs: number | null }
   | { kind: 'error'; message: string };
@@ -176,6 +179,8 @@ export function isError(d: { severity: Severity }): boolean;
 /** Exact time in fs from '1.5 us', '10ns' or a number of fs. */
 export function timeToFs(t: string | number | bigint): bigint;
 export function formatFs(fs: number | bigint): string;
+/** Rounded for display: 6473740000000n -> '6.47 ms' (`digits` significant digits, default 3). */
+export function formatFsShort(fs: number | bigint, digits?: number): string;
 
 export interface VcdSignal {
   id: string;

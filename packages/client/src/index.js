@@ -17,10 +17,10 @@
  * The work libraries (the result of analyze and elaborate) are kept here, in the page, and sent with every job,
  * so they survive a worker restart. They belong to one VHDL standard: analysing with another starts afresh.
  */
-import { parseLine, timeToFs, formatFs, isError } from './diagnostics.js';
+import { parseLine, timeToFs, formatFs, formatFsShort, isError } from './diagnostics.js';
 import { analysisSteps, elabArgs, runArgs, chain, simulateSteps } from './commands.js';
 
-export { parseLine, parseDiagnostics, timeToFs, formatFs, isError } from './diagnostics.js';
+export { parseLine, parseDiagnostics, timeToFs, formatFs, formatFsShort, isError } from './diagnostics.js';
 export { parseVcd, toTrace, valueAt } from './vcd.js';
 
 const STANDARDS = ['1993', '2002', '2008', '2019'];
@@ -213,7 +213,7 @@ export function createEngine(options = {}) {
       if (stream === 'stdout') { out.stdout.push(text); out.log.push(text); return emit({ kind: 'stdout', text }); }
       const p = parseLine(text);
       if (p && p.kind === 'summary') { out.summary = p; return; }
-      if (p && p.kind === 'progress') return emit({ kind: 'progress', nowFs: p.nowFs, time: formatFs(BigInt(p.nowFs)) });
+      if (p && p.kind === 'progress') return emit({ kind: 'progress', nowFs: p.nowFs, time: formatFsShort(p.nowFs) });
       out.log.push(text);
       if (!p) return emit({ kind: 'stderr', text });
       if (p.kind === 'report') { out.reports.push(p); return emit(p); }

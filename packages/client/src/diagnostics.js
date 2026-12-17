@@ -56,6 +56,22 @@ export function formatFs(fs) {
 }
 
 /**
+ * Rounded, for people: 6473740000000n -> "6.47 ms", 588620000000n -> "589 us", 0 -> "0 fs". The largest unit that
+ * keeps the number at 1 or more, with `digits` significant digits (default 3) and no trailing zeros.
+ */
+export function formatFsShort(fs, digits = 3) {
+  const n = Number(BigInt(fs));
+  if (n === 0) return '0 fs';
+  const units = [['fs', 1], ['ps', 1e3], ['ns', 1e6], ['us', 1e9], ['ms', 1e12], ['sec', 1e15]];
+  let i = units.length - 1;
+  while (i > 0 && Math.abs(n) < units[i][1]) i--;
+  let v = Number((n / units[i][1]).toPrecision(digits));
+  if (Math.abs(v) >= 1000 && i < units.length - 1) v = Number((n / units[++i][1]).toPrecision(digits));   // 999.6 us -> 1 ms
+  const text = Math.abs(v) >= 10 ** digits ? String(Math.round(v)) : String(v);
+  return `${text} ${units[i][0]}`;
+}
+
+/**
  * Parse one stderr line. Returns
  *   { kind: 'diagnostic', severity, message, file, line, col }
  *   { kind: 'report', severity, message, file, line, col, time, timeFs, delta }    (a message with a sim time)

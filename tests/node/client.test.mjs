@@ -220,7 +220,7 @@ end;`;
   assert.ok(progress.length >= 1, `no progress in a ${r.ms} ms run`);
   for (let i = 0; i < progress.length; i++) {
     assert.ok(progress[i].nowFs > (i ? progress[i - 1].nowFs : 0) && progress[i].nowFs <= r.endFs);
-    assert.match(progress[i].time, /^\d+ (fs|ps|ns|us|ms)$/);
+    assert.match(progress[i].time, /^\d+(\.\d+)? (fs|ps|ns|us|ms|sec)$/);
   }
   // the first report arrived while the run was still going, not with the result
   assert.ok(seen[0].ev.kind === 'report' && seen[0].at < r.ms - 200, `first report at ${seen[0].at} ms of ${r.ms}`);

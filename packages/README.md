@@ -71,7 +71,7 @@ through the engine and check that every diagnostic is explained, so an NVC updat
   That line gives `status` (`stopped` when events remain past the stop time) and `endFs`.
 - **Live output.** Reports, stdout and diagnostics reach the page as NVC prints them, not at the end of the job. With
   the same variable, NVC prints the simulation time about four times a second during a run: `progress` events
-  (`{ kind: 'progress', nowFs, time }`), for a "Running… 2 ms" display.
+  (`{ kind: 'progress', nowFs, time }`, `time` rounded like "6.47 ms"), for a "Running… 6.47 ms" display.
 - **Output limit.** A job sends at most `maxLines` lines (default 10000); the rest are counted in `droppedLines`,
   so a report in a tight loop cannot flood the page.
 - **Recursion depth.** NVC's interpreter recurses for each VHDL subprogram call. A browser worker allows about 2,000

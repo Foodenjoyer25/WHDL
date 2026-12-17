@@ -72,7 +72,7 @@ await check('Stop ends a runaway simulation and the engine restarts', async () =
   await page.fill('#stop', '1000 sec');
   await page.click('#run');
   await page.waitForTimeout(1500);
-  assert.match(await status(), /^Running… \d+ (fs|ps|ns|us|ms|sec)$/);   // the simulation time, live
+  assert.match(await status(), /^Running… \d+(\.\d+)? (fs|ps|ns|us|ms|sec)$/);   // the simulation time, live
   await page.click('#stopBtn');
   await waitStatus(/ready in/);
   await page.fill('#stop', '200 ns');

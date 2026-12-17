@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseLine, parseDiagnostics, timeToFs, nvcTime, formatFs, isError } from '../../packages/client/src/diagnostics.js';
+import { parseLine, parseDiagnostics, timeToFs, nvcTime, formatFs, formatFsShort, isError } from '../../packages/client/src/diagnostics.js';
 
 test('analysis diagnostic with a location', () => {
   assert.deepEqual(parseLine('tb.vhd:6:14: error: no visible declaration for X'),
@@ -64,4 +64,16 @@ test('times', () => {
 test('isError', () => {
   assert.ok(isError({ severity: 'error' }) && isError({ severity: 'fatal' }) && isError({ severity: 'failure' }));
   assert.ok(!isError({ severity: 'warning' }) && !isError({ severity: 'note' }));
+});
+
+test('formatFsShort rounds for display', () => {
+  assert.equal(formatFsShort(6473740000000n), '6.47 ms');
+  assert.equal(formatFsShort(588620000000n), '589 us');
+  assert.equal(formatFsShort(1500000000000n), '1.5 ms');
+  assert.equal(formatFsShort(12000000n), '12 ns');
+  assert.equal(formatFsShort(999600000000n), '1 ms');          // rounds up into the next unit
+  assert.equal(formatFsShort(0), '0 fs');
+  assert.equal(formatFsShort(750), '750 fs');
+  assert.equal(formatFsShort(3600n * 10n ** 15n), '3600 sec');  // no unit past sec
+  assert.equal(formatFsShort(6473740000000n, 5), '6.4737 ms');
 });
