@@ -46,7 +46,8 @@ NVC is **GPL-3.0-or-later**. CodeLab is MIT. The plan is:
 - WHDL (this repo) is **GPL-3.0-or-later**, like NVC: the build scripts, the NVC patches, the engine package that
   wraps the wasm and the client. `LICENSE` holds the text, at the root and in each package.
 - **Copyright holder: Foodenjoyer25** (decided 2026-12-17, a nickname). `COPYRIGHT` holds the notice and lists the
-  other authors' work in the repository (NVC, nvc-wasm, NVC's Apache-2.0 VHDL libraries); WHDL's own source files
+  other authors' work in the repository (NVC, nvc-wasm, NVC's Apache-2.0 VHDL libraries, whose licence text is in
+  `LICENSE-APACHE-2.0`, at the root, in `packages/engine/` and in every export); WHDL's own source files
   start with an SPDX line and the copyright line.
 - The web app loads the engine as a separate file and talks to it only through `postMessage` (aggregation, not
   linking). Each deployment links to WHDL's source and to the exact NVC commit it was built from.

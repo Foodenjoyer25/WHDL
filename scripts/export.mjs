@@ -8,6 +8,7 @@
  *   <dest>/engine/src/    worker.js, node-worker.js, host.js, core.js, loader.js  (GPL-3.0-or-later)
  *   <dest>/LICENSE       the GPL text (GPL-3.0-or-later, for the engine and the client)
  *   <dest>/COPYRIGHT     who wrote what, and under which licence
+ *   <dest>/LICENSE-APACHE-2.0  the Apache License 2.0 text, for NVC's VHDL libraries in engine/dist/libs-*.pack
  *   <dest>/client/src/    every file of packages/client/src: index.js, node.js, messages.js, … and their .d.ts
  *   <dest>/package.json   {"type":"module"}, so Node loads the files as ES modules inside a CommonJS project
  *   <dest>/WHDL.md        where the files come from: WHDL commit, NVC commit, patches, build id, licences
@@ -56,6 +57,7 @@ for (const f of ['worker.js', 'node-worker.js', 'host.js', 'core.js', 'loader.js
   copy(path.join(root, 'packages/engine/src', f), path.join(out, 'engine/src', f));
 copy(path.join(root, 'LICENSE'), path.join(out, 'LICENSE'));
 copy(path.join(root, 'COPYRIGHT'), path.join(out, 'COPYRIGHT'));
+copy(path.join(root, 'LICENSE-APACHE-2.0'), path.join(out, 'LICENSE-APACHE-2.0'));
 for (const f of fs.readdirSync(path.join(root, 'packages/client/src')).filter(f => /\.(js|d\.ts)$/.test(f)))
   copy(path.join(root, 'packages/client/src', f), path.join(out, 'client/src', f));
 fs.writeFileSync(path.join(out, 'package.json'), '{ "type": "module", "private": true }\n');
@@ -86,8 +88,8 @@ authors' work included.
 
 - \`engine/\` is NVC (https://github.com/nickg/nvc, Copyright (C) 2011-2026 Nick Gasson, GPL-3.0-or-later) compiled to
   WebAssembly, with the WHDL patches (including nvc-wasm's, GPL-3.0) and glue code. The \`libs-*.pack\` files hold
-  NVC's VHDL libraries, compiled: those are under the Apache License 2.0 (the IEEE libraries Copyright 2019 IEEE P1076
-  WG Authors), see the notice in each source file.
+  NVC's VHDL libraries, compiled: those are under the Apache License 2.0 (text in \`LICENSE-APACHE-2.0\`; the IEEE libraries
+  Copyright 2019 IEEE P1076 WG Authors), see the notice in each source file.
 - \`client/\` is the WHDL client. It talks to the engine only by messages to a separate worker; it does not link it.
 
 The corresponding source is the WHDL repository at the commit above (\`third_party/nvc\` at the NVC commit,

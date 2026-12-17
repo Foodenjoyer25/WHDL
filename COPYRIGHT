@@ -23,8 +23,9 @@ third_party/nvc/
     NVC, Copyright (C) 2011-2026 Nick Gasson, GPL-3.0-or-later.
     Its VHDL libraries (lib/ieee*, lib/std*, lib/nvc*), which the engine
     ships compiled in packages/engine/dist/libs-*.pack, are under the
-    Apache License 2.0: the IEEE libraries Copyright 2019 IEEE P1076 WG
-    Authors, the others Nick Gasson. See the notice in each file.
+    Apache License 2.0 (text in LICENSE-APACHE-2.0): the IEEE libraries
+    Copyright 2019 IEEE P1076 WG Authors, the others Nick Gasson. See the
+    notice in each file.
 
 build/patches/nvc-wasm.patch
     Changes to NVC for WebAssembly, from nvc-wasm by UnsignedChad and
