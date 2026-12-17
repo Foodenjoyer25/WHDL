@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Foodenjoyer25
 /*
  * Copy the ES module build into packages/engine/dist and write manifest.json.
  *

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Foodenjoyer25
 /*
  * The NVC command lines of a job, built from the API's options. Internal to @whdl/client: the conformance tests
  * (tests/conformance/run.mjs) import it to run native NVC with exactly the arguments the engine gets.

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Foodenjoyer25
 /*
  * WHDL worker for Node (worker_threads). The engine files are read from workerData.dist, by default ../dist/ next
  * to this file. Same protocol as the browser worker (host.js); @whdl/client/node starts it.

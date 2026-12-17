@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Foodenjoyer25
 /*
  * WHDL engine core: NVC compiled to WebAssembly, driven in-process. Used by the browser worker (worker.js) and the
  * Node worker (node-worker.js); it knows nothing about messages or transport.

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Foodenjoyer25
 // Static server for the examples: the repository root (the demo loads packages/client and packages/engine from it).
 //   node examples/serve.mjs [port=8080]          then open http://localhost:8080/examples/minimal/
 // localhost counts as a secure origin, so the engine can use the Cache API.

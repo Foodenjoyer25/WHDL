@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Foodenjoyer25
 /*
  * NVC's diagnostics in plain words: the most common ones translated into French, each with a hint on how to fix it
  * (in French or English). Keyed on the message text, since NVC gives no message ids; the ids here are WHDL's own.

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Foodenjoyer25
 # Toolchain image for build/build.sh: Ubuntu 24.04 + emsdk, both pinned.
 #
 #   docker build -t whdl-build build/

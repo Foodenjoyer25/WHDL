@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Foodenjoyer25
 // @whdl/client/messages: NVC's diagnostics in plain words (French or English), with hints.
 
 import type { Diagnostic, Report, RunResult, Severity } from './index.js';

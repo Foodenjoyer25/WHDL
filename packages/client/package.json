@@ -3,6 +3,7 @@
   "version": "0.2.0",
   "description": "Typed client for the WHDL VHDL engine (NVC in WebAssembly): queue, timeouts, abort, diagnostics, VCD",
   "license": "GPL-3.0-or-later",
+  "author": "Foodenjoyer25",
   "private": true,
   "type": "module",
   "exports": {

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Foodenjoyer25
 /*
  * Times are returned as numbers of femtoseconds (exact up to 2^53 fs, about 9 s of simulated time), as in CodeLab's
  * traces, with a readable string alongside.

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Foodenjoyer25
 # WHDL: build NVC for WebAssembly (single-threaded, interpreter only).
 #
 #   build/build.sh                      # NVC from the third_party/nvc submodule, output in _build/

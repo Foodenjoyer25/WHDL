@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Foodenjoyer25
 // @whdl/client: the typed API over the WHDL worker (NVC compiled to WebAssembly).
 
 export type Std = '1993' | '2002' | '2008' | '2019';   // 2002 uses the 1993 libraries

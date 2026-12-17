@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Foodenjoyer25
 // Pack an nvc library directory into one file for the spike engine.
 //   node spike/pack-libs.mjs <nvc lib dir> <out.pack> [dirs...]   (default dirs: std.08 ieee.08 nvc.08)
 import fs from 'node:fs';

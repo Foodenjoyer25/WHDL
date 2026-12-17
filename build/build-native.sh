@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Foodenjoyer25
 # WHDL: build a native NVC from the same patched tree as the wasm build, as the reference for tests/regress/run.mjs.
 #
 #   build/build-native.sh               # NVC from the third_party/nvc submodule, installed in _build/native/install

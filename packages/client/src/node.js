@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Foodenjoyer25
 /*
  * @whdl/client for Node: the same API, with the engine in a worker_threads worker.
  *

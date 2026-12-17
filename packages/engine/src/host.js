@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Foodenjoyer25
 /*
  * The worker side of the WHDL protocol, independent of the transport (Web Worker or Node worker_threads).
  *

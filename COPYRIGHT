@@ -1,0 +1,40 @@
+WHDL: a VHDL simulator for web pages, NVC compiled to WebAssembly
+Copyright (C) 2026 Foodenjoyer25
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program (the file LICENSE).  If not, see
+<https://www.gnu.org/licenses/>.
+
+
+Other authors' work in this repository, under their own notices
+---------------------------------------------------------------
+
+third_party/nvc/
+    NVC, Copyright (C) 2011-2026 Nick Gasson, GPL-3.0-or-later.
+    Its VHDL libraries (lib/ieee*, lib/std*, lib/nvc*), which the engine
+    ships compiled in packages/engine/dist/libs-*.pack, are under the
+    Apache License 2.0: the IEEE libraries Copyright 2019 IEEE P1076 WG
+    Authors, the others Nick Gasson. See the notice in each file.
+
+build/patches/nvc-wasm.patch
+    Changes to NVC for WebAssembly, from nvc-wasm by UnsignedChad and
+    fpgator (https://github.com/fpgator/nvc-wasm, 99aec46), GPL-3.0,
+    rebased onto NVC 2e35844 for WHDL. Earlier work by Zhukov Georgiy
+    (nvc_wasm).
+
+build/scripts/build_deps.sh, build/scripts/gen_wasm_symtab.sh,
+build/scripts/libffi_stub.c
+    From nvc-wasm (fpgator/nvc-wasm 99aec46), GPL-3.0, unchanged except
+    for their first comment line.
+
+Everything else in this repository is WHDL's, under the notice above.

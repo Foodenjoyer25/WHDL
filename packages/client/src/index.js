@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Foodenjoyer25
 /*
  * @whdl/client: the typed API over the WHDL worker (see index.d.ts for the types).
  *

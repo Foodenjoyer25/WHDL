@@ -1,6 +1,7 @@
 {
   "name": "whdl",
   "license": "GPL-3.0-or-later",
+  "author": "Foodenjoyer25",
   "private": true,
   "type": "module",
   "workspaces": [

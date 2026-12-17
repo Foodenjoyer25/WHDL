@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Foodenjoyer25
 /*
  * WHDL browser worker. Start it as a module worker; the engine files (nvc.mjs, nvc.wasm, libs-*.pack,
  * manifest.json) are loaded from `base`, by default ../dist/ next to this file:

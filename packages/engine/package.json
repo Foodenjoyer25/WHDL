@@ -3,6 +3,7 @@
   "version": "0.2.0",
   "description": "NVC compiled to WebAssembly, run in a Web Worker or a Node worker thread",
   "license": "GPL-3.0-or-later",
+  "author": "Foodenjoyer25",
   "private": true,
   "type": "module",
   "exports": {

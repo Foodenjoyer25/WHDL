@@ -45,6 +45,9 @@ Ada→wasm toolchain); running a server-side GHDL behind an API (not client-side
 NVC is **GPL-3.0-or-later**. CodeLab is MIT. The plan is:
 - WHDL (this repo) is **GPL-3.0-or-later**, like NVC: the build scripts, the NVC patches, the engine package that
   wraps the wasm and the client. `LICENSE` holds the text, at the root and in each package.
+- **Copyright holder: Foodenjoyer25** (decided 2026-12-17, a nickname). `COPYRIGHT` holds the notice and lists the
+  other authors' work in the repository (NVC, nvc-wasm, NVC's Apache-2.0 VHDL libraries); WHDL's own source files
+  start with an SPDX line and the copyright line.
 - The web app loads the engine as a separate file and talks to it only through `postMessage` (aggregation, not
   linking). Each deployment links to WHDL's source and to the exact NVC commit it was built from.
 - If that is not acceptable, the only alternatives are the GPL-2.0+ GHDL port (same issue) or the from-scratch JS route.

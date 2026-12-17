@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Foodenjoyer25
 import type { Engine, EngineOptions } from './index.js';
 export * from './index.js';
 

@@ -194,4 +194,6 @@ The engine and client have their own tests: see [packages/README.md](../packages
 
 `patches/nvc-wasm.patch` modifies NVC, and `scripts/` comes from nvc-wasm. Both are **GPL-3.0**, so everything in this
 directory, and every `nvc.wasm` built from it, is GPL-3.0 (text in [`LICENSE`](../LICENSE)). Credit: NVC by Nick Gasson; nvc-wasm by UnsignedChad and
-fpgator; earlier work by Zhukov Georgiy (nvc_wasm).
+fpgator; earlier work by Zhukov Georgiy (nvc_wasm). WHDL's own files are Copyright (C) 2026 Foodenjoyer25; the root
+[`COPYRIGHT`](../COPYRIGHT) lists who wrote what. The compiled VHDL libraries (`libs-*.pack`) are NVC's, under the
+Apache License 2.0.

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Foodenjoyer25
 /*
  * Smoke test of an export (scripts/export.mjs): load the exported client in Node, run a design with the exported
  * engine, and explain its messages. Catches a file the export left out.
