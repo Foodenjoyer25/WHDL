@@ -61,10 +61,35 @@ await check('analysis errors are reported and link to their line', async () => {
   await waitStatus(/^(Finished|Stopped|Failed|Did not run)/);
   assert.match(await status(), /^Did not run: 1 error\(s\)/);
   assert.match(await out(), /line 18: error: logical operators "or" and "and" cannot be mixed without parentheses/);
-  assert.match(await out(), /conseil : VHDL ne donne pas de priorité entre or et and : ajoutez des parenthèses/);
+  assert.match(await out(), /hint: VHDL gives or and and no precedence over each other/);
   await page.click('#out a.loc');
   const sel = await page.evaluate(() => { const t = document.getElementById('src'); return t.value.slice(t.selectionStart, t.selectionEnd); });
   assert.match(sel, /count <= count \+ 1 or rst and clk;/);
+});
+
+await check('the language menu switches the page, the messages and the hints to French and back', async () => {
+  assert.equal(await page.inputValue('#lang'), 'en');           // Chromium's language here is English
+  await page.selectOption('#lang', 'fr');
+  assert.equal(await page.textContent('#run'), 'Lancer');
+  assert.equal(await page.getAttribute('html', 'lang'), 'fr');
+  // the output of the last run is redrawn in French, without running again
+  assert.match(await status(), /^Non lancé : 1 erreur\(s\) en \d+ ms\.$/);
+  const o = await out();
+  assert.match(o, /ligne 18 : erreur : les opérateurs or et and ne peuvent pas être mélangés sans parenthèses/);
+  assert.match(o, /conseil : VHDL ne donne pas de priorité entre or et and/);
+  // a run in French; a report's own text is not translated
+  await page.fill('#src', counter);
+  await page.click('#run');
+  await waitStatus(/^(Terminé|Arrêté|Échec|Non lancé)/);
+  assert.match(await status(), /^Terminé à 56 ns en \d+ ms\.$/);
+  assert.match(await out(), /\[16 ns\] ligne 46 : note : count = 1/);
+  // the choice survives a reload
+  await page.reload();
+  await waitStatus(/prêt en/);
+  assert.equal(await page.inputValue('#lang'), 'fr');
+  await page.selectOption('#lang', 'en');
+  assert.equal(await page.textContent('#run'), 'Run');
+  assert.match(await status(), /ready in/);
 });
 
 await check('Stop ends a runaway simulation and the engine restarts', async () => {

@@ -34,22 +34,26 @@
   #out .t { color: var(--muted); }
   #out .hint { color: var(--muted); padding-left: 2em; }
   progress { width: 220px; vertical-align: middle; margin-left: 8px; }
+  .bar .lang { margin-left: auto; }
 </style>
 </head>
 <body>
 <main>
-  <h1>WHDL — VHDL in the browser</h1>
-  <p class="lead">NVC compiled to WebAssembly, running in a Web Worker on this page. Nothing is sent to a server.</p>
+  <h1 data-i18n="title">WHDL — VHDL in the browser</h1>
+  <p class="lead" data-i18n="lead">NVC compiled to WebAssembly, running in a Web Worker on this page. Nothing is sent to a server.</p>
 
   <div class="bar">
-    <label>Standard
+    <label><span data-i18n="std">Standard</span>
       <select id="std"><option>1993</option><option>2002</option><option selected>2008</option><option>2019</option></select>
     </label>
-    <label>Top entity <input id="top" value="counter_tb" size="14" spellcheck="false"></label>
-    <label>Stop time <input id="stop" value="200 ns" size="8" spellcheck="false"></label>
-    <button id="run" disabled>Run</button>
-    <button id="stopBtn" class="secondary" disabled>Stop</button>
-    <a id="vcd" hidden download="wave.vcd">Download VCD</a>
+    <label><span data-i18n="top">Top entity</span> <input id="top" value="counter_tb" size="14" spellcheck="false"></label>
+    <label><span data-i18n="stop">Stop time</span> <input id="stop" value="200 ns" size="8" spellcheck="false"></label>
+    <button id="run" disabled data-i18n="run">Run</button>
+    <button id="stopBtn" class="secondary" disabled data-i18n="stopBtn">Stop</button>
+    <a id="vcd" hidden download="wave.vcd" data-i18n="vcd">Download VCD</a>
+    <label class="lang"><span data-i18n="lang">Language</span>
+      <select id="lang"><option value="en">English</option><option value="fr">Français</option></select>
+    </label>
   </div>
 
   <div class="grid">
@@ -108,19 +112,76 @@ end architecture;
 </textarea>
     <pre id="out" aria-live="polite"></pre>
   </div>
-  <div class="status"><span id="status">Loading the simulator…</span> <progress id="bar" hidden></progress></div>
+  <div class="status"><span id="status"></span> <progress id="bar" hidden></progress></div>
 </main>
 
 <script type="module">
   import { createEngine, isError } from '../../packages/client/src/index.js';
-  import { explain } from '../../packages/client/src/messages.js';
+  import { explain, severityLabel } from '../../packages/client/src/messages.js';
 
   const $ = id => document.getElementById(id);
   // The engine files: packages/engine/dist/ by default, or ?base=/somewhere/ (nvc.mjs, nvc.wasm, libs-*.pack)
   const base = new URLSearchParams(location.search).get('base') || undefined;
   let vcdUrl = null;
 
-  function status(text, cls = '') { $('status').textContent = text; $('status').className = cls; }
+  // The page's text in each language. Messages and hints come from @whdl/client/messages.
+  const TEXT = {
+    en: {
+      pageTitle: 'WHDL — VHDL in the browser', title: 'WHDL — VHDL in the browser',
+      lead: 'NVC compiled to WebAssembly, running in a Web Worker on this page. Nothing is sent to a server.',
+      std: 'Standard', top: 'Top entity', stop: 'Stop time', run: 'Run', stopBtn: 'Stop', vcd: 'Download VCD',
+      lang: 'Language', source: 'VHDL source', line: 'line', hint: 'hint:', colon: ': ',
+      loading: () => 'Loading the simulator…',
+      downloading: (file, a, b) => `Downloading ${file}: ${a} of ${b} MB`,
+      ready: (v, ms) => `${v} ready in ${ms} ms.`,
+      running: t => t ? `Running… ${t}` : 'Running…',
+      restarting: () => 'Stopped. Restarting the simulator…',
+      done: (text, ms) => `${text} in ${ms} ms.`,
+      finished: r => `Finished at ${r.endTime}`, stopped: r => `Stopped at ${r.endTime} (stop time reached)`,
+      failure: r => `Failed at ${r.endTime}`, error: (r, n) => `Did not run: ${n} error(s)`,
+      timeout: () => 'Timed out', aborted: () => 'Stopped by you'
+    },
+    fr: {
+      pageTitle: 'WHDL — VHDL dans le navigateur', title: 'WHDL — VHDL dans le navigateur',
+      lead: 'NVC compilé en WebAssembly, exécuté dans un Web Worker sur cette page. Rien n\'est envoyé à un serveur.',
+      std: 'Norme', top: 'Entité principale', stop: 'Temps d\'arrêt', run: 'Lancer', stopBtn: 'Arrêter',
+      vcd: 'Télécharger le VCD', lang: 'Langue', source: 'Source VHDL', line: 'ligne', hint: 'conseil :', colon: ' : ',
+      loading: () => 'Chargement du simulateur…',
+      downloading: (file, a, b) => `Téléchargement de ${file} : ${a} sur ${b} Mo`,
+      ready: (v, ms) => `${v} prêt en ${ms} ms.`,
+      running: t => t ? `Simulation en cours… ${t.replace('.', ',')}` : 'Simulation en cours…',   // 4,92 ms
+      restarting: () => 'Arrêté. Redémarrage du simulateur…',
+      done: (text, ms) => `${text} en ${ms} ms.`,
+      finished: r => `Terminé à ${r.endTime}`, stopped: r => `Arrêté à ${r.endTime} (temps d'arrêt atteint)`,
+      failure: r => `Échec à ${r.endTime}`, error: (r, n) => `Non lancé : ${n} erreur(s)`,
+      timeout: () => 'Temps alloué dépassé', aborted: () => 'Arrêté à votre demande'
+    }
+  };
+
+  // The language: the menu's choice, kept in localStorage; otherwise French if the browser prefers it.
+  let lang = localStorage.getItem('whdl-lang') || (/^fr\b/i.test(navigator.language) ? 'fr' : 'en');
+  const T = () => TEXT[lang];
+
+  // The status line and the output are kept as data, so a change of language redraws them.
+  let statusOf = () => T().loading(), statusCls = '';
+  let events = [];
+  function status(fn, cls = '') { statusOf = fn; statusCls = cls; drawStatus(); }
+  function drawStatus() { $('status').textContent = statusOf(); $('status').className = statusCls; }
+
+  function setLanguage(l) {
+    lang = l;
+    localStorage.setItem('whdl-lang', l);
+    document.documentElement.lang = l;
+    document.title = T().pageTitle;
+    $('lang').value = l;
+    for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = T()[el.dataset.i18n];
+    $('src').setAttribute('aria-label', T().source);
+    drawStatus();
+    $('out').textContent = '';
+    for (const ev of events) print(ev);
+  }
+  $('lang').onchange = () => setLanguage($('lang').value);
+  setLanguage(lang);
 
   const engine = createEngine({
     worker: () => new Worker(new URL('../../packages/engine/src/worker.js', import.meta.url), { type: 'module' }),
@@ -131,35 +192,35 @@ end architecture;
       if (cached || !total) { bar.hidden = true; return; }
       bar.hidden = loaded >= total;
       bar.max = total; bar.value = loaded;
-      status(`Downloading ${file}: ${(loaded / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`);
+      status(() => T().downloading(file, (loaded / 1e6).toFixed(1), (total / 1e6).toFixed(1)));
     }
   });
 
   async function boot() {
     $('run').disabled = true;
     const info = await engine.ready();
-    status(`${info.version} ready in ${info.ms} ms.`);
+    status(() => T().ready(info.version, info.ms));
     $('run').disabled = false;
   }
 
-  // One output line; locations in the editor's file are links that select the line.
+  // One output line, in the current language; locations in the editor's file are links that select the line.
   function print(ev) {
     const line = document.createElement('div');
-    if (ev.kind === 'stdout' || ev.kind === 'stderr') line.textContent = ev.text;
+    const x = ev.kind === 'diagnostic' || ev.kind === 'report' ? explain(ev, { lang }) : null;
+    if (!x) line.textContent = ev.text;
     else {
       line.className = ev.severity;
       if (ev.kind === 'report') line.append(Object.assign(document.createElement('span'), { className: 't', textContent: `[${ev.time}] ` }));
       if (ev.file === 'design.vhd') {
-        const a = Object.assign(document.createElement('a'), { className: 'loc', textContent: `line ${ev.line}` });
+        const a = Object.assign(document.createElement('a'), { className: 'loc', textContent: `${T().line} ${ev.line}` });
         a.onclick = () => selectLine(ev.line);
-        line.append(a, ': ');
+        line.append(a, T().colon);
       } else if (ev.file) line.append(`${ev.file}:${ev.line}: `);
-      line.append(`${ev.severity}: ${ev.message}`);
+      // French: the translation when the message is known (a report's own text is never translated)
+      line.append(`${severityLabel(ev.severity, lang)}${T().colon}${x.message}`);
     }
     $('out').append(line);
-    // what to do about it, in French, for the messages @whdl/client/messages knows
-    const hint = (ev.kind === 'diagnostic' || ev.kind === 'report') && explain(ev, { lang: 'fr' }).hint;
-    if (hint) $('out').append(Object.assign(document.createElement('div'), { className: 'hint', lang: 'fr', textContent: `conseil : ${hint}` }));
+    if (x && x.hint) $('out').append(Object.assign(document.createElement('div'), { className: 'hint', textContent: `${T().hint} ${x.hint}` }));
   }
 
   function selectLine(n) {
@@ -169,37 +230,34 @@ end architecture;
     src.setSelectionRange(start, start + lines[n - 1].length);
   }
 
-  const describe = r => ({
-    finished: [`Finished at ${r.endTime}`, 'ok'],
-    stopped: [`Stopped at ${r.endTime} (stop time reached)`, 'ok'],
-    failure: [`Failed at ${r.endTime}`, 'err'],
-    error: [`Did not run: ${r.diagnostics.filter(isError).length || 1} error(s)`, 'err'],
-    timeout: ['Timed out', 'err'],
-    aborted: ['Stopped by you', 'err']
-  })[r.status];
+  const outcome = r => {
+    const n = r.diagnostics.filter(isError).length || 1;
+    const cls = r.status === 'finished' || r.status === 'stopped' ? 'ok' : 'err';
+    return [() => T().done(T()[r.status](r, n), r.ms), cls];
+  };
 
   $('run').onclick = async () => {
+    events = [];
     $('out').textContent = '';
     $('vcd').hidden = true;
     if (vcdUrl) URL.revokeObjectURL(vcdUrl);
     $('run').disabled = true; $('stopBtn').disabled = false;
-    status('Running…');
+    status(() => T().running());
     try {
       const r = await engine.simulate({
         std: $('std').value, top: $('top').value.trim(), stopTime: $('stop').value.trim() || undefined,
         files: { 'design.vhd': $('src').value }, onEvent: ev => {
-          if (ev.kind === 'progress') status(`Running… ${ev.time}`);
-          else if (ev.kind !== 'done' && ev.kind !== 'waves') print(ev);
+          if (ev.kind === 'progress') status(() => T().running(ev.time));
+          else if (ev.kind !== 'done' && ev.kind !== 'waves') { events.push(ev); print(ev); }
         }
       }).result;
-      const [text, cls] = describe(r);
-      status(`${text} in ${r.ms} ms.`, cls);
+      status(...outcome(r));
       if (r.waves && r.waves.data.length > 60) {
         vcdUrl = URL.createObjectURL(new Blob([r.waves.data], { type: 'text/plain' }));
         $('vcd').href = vcdUrl; $('vcd').hidden = false;
       }
     } catch (e) {
-      status(e.message, 'err');
+      status(() => e.message, 'err');
     } finally {
       $('run').disabled = false; $('stopBtn').disabled = true;
     }
@@ -207,11 +265,11 @@ end architecture;
 
   $('stopBtn').onclick = async () => {
     engine.abort();
-    status('Stopped. Restarting the simulator…');
+    status(() => T().restarting());
     await boot();
   };
 
-  boot().catch(e => status(e.message, 'err'));
+  boot().catch(e => status(() => e.message, 'err'));
 </script>
 </body>
 </html>
