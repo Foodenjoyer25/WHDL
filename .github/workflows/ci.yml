@@ -1,5 +1,6 @@
-# WHDL CI: build nvc-wasm in the pinned toolchain image, then test the packages (Node and Chromium) and compare
-# NVC's own regression tests on the wasm build with a native NVC built from the same patched tree.
+# WHDL CI: build nvc-wasm in the pinned toolchain image, then test the packages (Node and Chromium), run the
+# conformance cases against native NVC, GHDL and Chromium, and compare NVC's own regression tests on the wasm build
+# with a native NVC built from the same patched tree.
 name: CI
 
 on:
@@ -110,6 +111,44 @@ jobs:
           node scripts/export.mjs "$RUNNER_TEMP/whdl-export"
           node scripts/export.mjs "$RUNNER_TEMP/whdl-export-08" --std 2008
           find "$RUNNER_TEMP/whdl-export-08" -maxdepth 2 | sort
+
+  conformance:
+    name: Conformance (WHDL vs native NVC, GHDL, Chromium)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/download-artifact@v8
+        with:
+          name: whdl-engine-dist
+          path: packages/engine/dist
+      - run: npm ci
+      - name: GHDL, native NVC (build/build-native.sh), Chromium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ghdl autoconf automake bison flex pkg-config \
+            zlib1g-dev libffi-dev libzstd-dev
+          ghdl --version | head -1
+          NVC_NATIVE="$(build/build-native.sh)"
+          echo "NVC_NATIVE=$NVC_NATIVE" >> "$GITHUB_ENV"
+          npx playwright install --with-deps chromium
+      - name: tests/conformance/run.mjs
+        run: |
+          node tests/conformance/run.mjs --engines whdl,nvc,ghdl,browser --nvc "$NVC_NATIVE" \
+            --json "$RUNNER_TEMP/conformance.json"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: conformance-results
+          path: ${{ runner.temp }}/conformance.json
+          if-no-files-found: ignore
 
   regress:
     name: NVC regression tests (wasm vs native)

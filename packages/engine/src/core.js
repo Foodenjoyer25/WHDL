@@ -42,6 +42,16 @@ export const plain = s => s.replace(/\x1b\]8;;[^\x07]*\x07/g, '').replace(/\x1b\
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
+/*
+ * NVC's interpreter recurses for each VHDL subprogram call, on two stacks: the JavaScript engine's (a browser worker
+ * runs out first, at about 2,000 levels: RangeError) and the 4 MB WebAssembly stack in linear memory (Node runs out
+ * of it at about 14,000 levels). The module is linked with -sSTACK_OVERFLOW_CHECK=2, so overflowing the latter
+ * aborts ("Aborted(stack overflow ...") instead of writing over the static data below the stack.
+ */
+function isStackOverflow(e) {
+  return (e instanceof RangeError && /call stack/i.test(e.message)) || /^Aborted\(stack overflow/.test(String(e && e.message));
+}
+
 export function createCore({ factory, module, loadLibs }) {
   if (!(module instanceof WebAssembly.Module)) throw new TypeError('module must be a compiled WebAssembly.Module');
   const libCache = new Map();
@@ -88,7 +98,10 @@ export function createCore({ factory, module, loadLibs }) {
       code = inst.callMain(['-L', '/lib', '-L', '/work', ...args]);
     } catch (e) {
       if (e && e.name === 'ExitStatus') code = e.status;
-      else { onLine('stderr', `fatal: ${(e && e.message) || e}`); code = -1; }
+      else if (isStackOverflow(e)) {
+        onLine('stderr', 'fatal: stack overflow: subprogram calls nested too deeply (WHDL allows about 2,000 levels in a browser, 14,000 in Node)');
+        code = -1;
+      } else { onLine('stderr', `fatal: ${(e && e.message) || e}`); code = -1; }
     }
     try { inst.FS.chdir('/'); } catch { /* instance aborted */ }
     return { code, files: readTree(FS, '/work') };

@@ -57,6 +57,9 @@ All types are in [`client/src/index.d.ts`](client/src/index.d.ts).
   That line gives `status` (`stopped` when events remain past the stop time) and `endFs`.
 - **Output limit.** A job sends at most `maxLines` lines (default 10000); the rest are counted in `droppedLines`,
   so a report in a tight loop cannot flood the page.
+- **Recursion depth.** NVC's interpreter recurses for each VHDL subprogram call. A browser worker allows about 2,000
+  nested calls, Node about 14,000. Past that the run ends with status `failure`, code -1 and a diagnostic
+  `stack overflow: subprogram calls nested too deeply ...`; the next job is unaffected.
 
 ## Vendoring into an application
 
@@ -86,6 +89,7 @@ npm run test:unit                # parsers (node:test)
 npm run test:node                # the client against the real engine in Node; CodeLab traces if ../codelab exists
 npm run test:web                 # Chromium (Playwright): caching, progress, timeout, the demo page
 npm run test:types               # index.d.ts against tests/types/usage.ts
+npm run test:conformance         # 39 designs: WHDL vs native NVC and GHDL (add --engines ...,browser for Chromium)
 npm run test:regress             # NVC's regression tests, wasm vs native (after build/build-native.sh)
 ```
 

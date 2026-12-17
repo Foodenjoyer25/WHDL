@@ -41,16 +41,24 @@ Output in `_build/dist`:
 The last step copies `mod/` to `packages/engine/dist/` and writes its `manifest.json` (sizes, checksums and a build
 id the browser cache is keyed on).
 
+The module has a 4 MB stack and is linked with `-sSTACK_OVERFLOW_CHECK=2`. NVC's interpreter recurses for each VHDL
+subprogram call; in Node the 4 MB run out at about 14,000 nested calls (a browser worker's JavaScript stack runs out
+first, at about 2,000). The stack sits above the static data, so without the check an overflow wrote over that data
+before trapping. With it, the run aborts with `stack overflow`, which the engine reports as such. The check costs no
+measurable time.
+
 NVC is built single-threaded and interpreter-only (`--disable-llvm --without-system-cc`), so no `SharedArrayBuffer`
 or COOP/COEP headers are needed. `build.sh` applies every `patches/*.patch`, in name order, to the submodule in
-place; the submodule is marked `ignore = dirty`, so the applied patches do not show in `git status`. All four patches
-apply cleanly to a fresh checkout of `2e35844`; each touches its own files, so each can be regenerated with
+place; the submodule is marked `ignore = dirty`, so the applied patches do not show in `git status`. All five patches
+apply cleanly, in name order, to a fresh checkout of `2e35844`. Each touches its own files, except the two VCD patches,
+which change different functions of `src/rt/wave.c`; the others can be regenerated with
 `git -C third_party/nvc diff -- <its files>`. Only `nvc-wasm.patch` is specific to WebAssembly:
 
 | Patch | Files | For |
 |---|---|---|
 | `nvc-wasm.patch` | 29 files, mostly in `src/jit` and `src/rt` | WebAssembly |
 | `vcd-no-signals.patch` | `src/rt/wave.c` | upstream bug: `--format=vcd` on a design without signals |
+| `vcd-port-alias.patch` | `src/rt/wave.c` | upstream bug: a port bound to part of a signal dumped as the whole signal |
 | `vhdl-mixed-logical-ops.patch` | `src/parse.c`, `test/test_parse.c`, `test/parse/logical_mix.vhd` | upstream bug: `a or b and c` |
 | `whdl-run-summary.patch` | `src/nvc.c` | embedders: how a run ended |
 
@@ -109,6 +117,13 @@ NVC writes a VCD by dumping FST to a temporary file and converting it at the end
 to dump, the FST file has no variables, cannot be read back, and the run ends with
 `fatal: fstReaderOpen failed for temporary FST file` (native NVC too). The patch writes an empty VCD instead.
 
+### vcd-port-alias.patch
+
+A port bound to an outer signal is dumped as an alias of it: the same VCD id. NVC did this for every such port, even
+one bound to an element or a slice (`port map (a => v(0))`), so the 1-bit port appeared with the whole vector's width
+and values (native NVC too; GHDL dumps the port itself). The patch keeps the alias only when the port is the whole
+signal, and otherwise leaves the port out of the VCD. Found by the conformance tests (`adder_generate`).
+
 ### whdl-run-summary.patch
 
 With `NVC_RUN_SUMMARY` set in the environment, `nvc -r` prints one line to stderr when the run ends:
@@ -134,7 +149,7 @@ With `--baseline`, the run fails unless it matches the committed results: the sa
 differ from native, and no gold file newly failing. After an NVC update, run it with `--json` and commit the result as
 `tests/regress/results/regress-<short commit>.json`; CI looks for the file named after the pinned commit.
 
-Result for `2e35844` with all four patches ([results/regress-2e35844.json](../tests/regress/results/regress-2e35844.json)):
+Result for `2e35844` with all five patches ([results/regress-2e35844.json](../tests/regress/results/regress-2e35844.json)):
 
 | | |
 |---|---|
@@ -162,6 +177,7 @@ The engine and client have their own tests: see [packages/README.md](../packages
 |---|---|
 | `build` | builds the image from `build/Dockerfile` (layers cached in the GitHub Actions cache) and runs `build/build.sh` in it. The output is cached under the NVC commit and a hash of the Dockerfile, the build scripts and the patches, so a change elsewhere skips the build. The build id goes to the job summary. Uploads `whdl-engine-dist` (`packages/engine/dist`) and `nvc-wasm-cli` (`_build/dist`) as artifacts |
 | `test` | `npm ci`, then `test:unit`, `test:node`, `test:types`, Playwright's Chromium and `test:web`, then `scripts/export.mjs` (all standards, and 2008 alone). The CodeLab comparison in `test:node` is skipped: CI has no CodeLab checkout |
+| `conformance` | GHDL from Ubuntu, `build/build-native.sh`, Playwright's Chromium, then `tests/conformance/run.mjs` with all four engines ([tests/conformance](../tests/conformance/README.md)). Uploads the results as `conformance-results` |
 | `regress` | `build/build-native.sh`, then `tests/regress/run.mjs --baseline` against `tests/regress/results/regress-<NVC commit>.json`. Uploads the results as `regress-results` |
 
 ## Provenance and licence

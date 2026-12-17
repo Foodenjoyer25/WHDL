@@ -94,7 +94,8 @@ export interface SimulateOptions extends RunOptions {
  * How a run ended:
  * - finished: no events left, or std.env.finish / stop was called
  * - stopped:  the stop time was reached with events still pending
- * - failure:  an assertion of exitSeverity or worse, or a runtime error (code != 0)
+ * - failure:  an assertion of exitSeverity or worse, or a runtime error (code != 0), or the engine crashed during the
+ *             run (code -1: a stack overflow from deep recursion, say)
  * - error:    the design did not get to run (analysis or elaboration failed)
  * - timeout:  timeoutMs passed; the worker was terminated
  * - aborted:  abort() was called; the worker was terminated

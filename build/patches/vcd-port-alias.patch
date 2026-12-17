@@ -1,0 +1,36 @@
+diff --git a/src/rt/wave.c b/src/rt/wave.c
+--- a/src/rt/wave.c
++++ b/src/rt/wave.c
+@@ -923,7 +923,18 @@
+    if (data->count != 1)
+       return;   // Cannot handle for now
+ 
++   // The alias shares the primary signal's handle, so it must be the whole
++   // signal: a port bound to an element or a slice would show the values of
++   // the entire signal. Leave such ports out instead.
++   uint32_t offset = 0;
++   (void)find_signal(scope, d, &offset);
++   if (offset != 0)
++      return;
++
+    type_t type = tree_type(d);
++   type_t stype = tree_type(s->where);
++   if (type_is_array(type) != type_is_array(stype))
++      return;
+ 
+    tb_rewind(tb);
+    tb_istr(tb, tree_ident(d));
+@@ -933,6 +944,13 @@
+       fst_get_array_range(wd, type, scope, d, 0,
+                           &left, &right, &dir, &length);
+ 
++      int64_t sleft, sright, slength;
++      range_kind_t sdir;
++      fst_get_array_range(wd, stype, s->parent, s->where, 0,
++                          &sleft, &sright, &sdir, &slength);
++      if (length != slength)
++         return;
++
+       tb_printf(tb, "[%"PRIi64":%"PRIi64"]", left, right);
+    }
+    tb_downcase(tb);

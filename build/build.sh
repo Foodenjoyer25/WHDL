@@ -125,7 +125,7 @@ for d in lib/*/; do d=${d%/}; [ -f "$d/_index" ] && cp -r "$d" "$DIST/lib/"; don
 # 8. ES module factory: fresh instance per job, in-memory FS, web + worker + node
 step 7 "linking the ES module variant"
 D="$OUT/deps"
-emcc -O2 -sUSE_ZLIB=1 -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB -sMAXIMUM_MEMORY=2GB -sSTACK_SIZE=4MB \
+emcc -O2 -sUSE_ZLIB=1 -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB -sMAXIMUM_MEMORY=2GB -sSTACK_SIZE=4MB -sSTACK_OVERFLOW_CHECK=2 \
   -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createNvc -sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -sFORCE_FILESYSTEM=1 \
   -sENVIRONMENT=web,worker,node -sEXPORTED_RUNTIME_METHODS=callMain,FS,ENV \
   -rdynamic -o "$DIST/mod/nvc.mjs" src/nvc.o lib/libnvc.a lib/libthirdparty.a -L"$D/lib" -lffi -lzstd

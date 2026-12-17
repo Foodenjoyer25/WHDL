@@ -180,16 +180,30 @@ an application needs to bundle it into its own code.
 - Labo VHDL: multi-file projects, a library list, and VCD download.
 - Offline: a service worker caches the engine, so simulation works with no network after the first visit.
 
-### Phase 4: conformance and CI (ongoing, starts in phase 0)
+### Phase 4: conformance and CI — **done 2026-12-17** (CI keeps running it)
+- **CI** (`.github/workflows/ci.yml`, described in [build/README.md](build/README.md#ci)): the wasm built in the
+  pinned Docker image, with the image layers and the build output cached and uploaded as artefacts; the unit, Node,
+  type and Chromium tests; the conformance cases; NVC's regression subset against a native build, checked against the
+  committed baseline (995/1002 identical, the 7 known differences).
+- **Conformance** ([tests/conformance](tests/conformance/README.md)): 39 designs written for WHDL (course logic,
+  testbench styles, packages in libraries, records, access and protected types, file I/O, math_real, Synopsys
+  packages, VHDL-93/2008/2019, every way a run ends), each run by WHDL in Node, native NVC, GHDL and WHDL in
+  Chromium. WHDL is identical to native NVC and to itself in Chromium on all 39, and agrees with GHDL wherever GHDL
+  can compare; each exception is written in its case, with the reason.
+- **Found and fixed**: NVC dumped a port bound to part of a signal as the whole signal (new patch
+  `vcd-port-alias.patch`); a stack overflow from deep recursion (about 2,000 nested calls in a browser) crashed the
+  job with a bare message, and could write over static data in Node. It is now a clear `failure`, and the module is
+  linked with stack checks. The regression runner read stdout and stderr in racy order (one flaky test).
+- **Found, not fixed** (NVC, upstream): `S'DELAYED(T)` starts at the type's leftmost value instead of S's initial
+  value (kept as a known difference); `v'reverse_range'left` is accepted and wrong.
+- **Not done**: the comparison with CodeLab's JavaScript simulator runs only with a CodeLab checkout
+  (`tests/node/codelab.test.mjs`), and CodeLab's own cases were not imported: CodeLab stays out until WHDL is final.
+
+Original scope:
 - Generalise `vhdl-ghdl-compare.js` into a three-way comparison (JS simulator, WHDL, native GHDL) that runs on every PR.
 - GitHub Actions: build the wasm in the pinned Docker image, cache emsdk, and run the conformance cases under Node.
   Add Playwright smoke tests in Chromium for the worker path, and publish the build artefacts.
 - Run a subset of NVC's own regression suite against the wasm build, to catch regressions when NVC is updated.
-
-**CI set up** (`.github/workflows/ci.yml`, described in [build/README.md](build/README.md#ci)): the Docker build with
-the image layers and the build output cached, the artefacts uploaded; the Node, type and Chromium tests; and NVC's
-regression subset against a native build, checked against the committed baseline (995/1002 identical, the 7 known
-differences). Still to do: the three-way comparison with CodeLab's simulator and GHDL, which needs the CodeLab cases.
 
 ### Phase 5: polish (as needed)
 - Waveforms: stream FST, or show signal changes during the run, for long simulations. Consider embedding a
@@ -220,7 +234,8 @@ WHDL/
   third_party/nvc/             git submodule, pinned
   packages/engine/             worker + Emscripten glue
   packages/client/             typed API, VCD and diagnostic parsers
-  tests/conformance/           cases + three-way comparison (from CodeLab's vhdl-cases)
-  examples/minimal.html        phase 1 demo
-  .github/workflows/build.yml
+  tests/conformance/           cases + comparison with native NVC, GHDL and Chromium
+  tests/regress/               NVC's regression subset, wasm vs native, and its baseline
+  examples/minimal/            phase 1 demo
+  .github/workflows/ci.yml
 ```

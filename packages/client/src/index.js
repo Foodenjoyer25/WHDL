@@ -15,7 +15,8 @@
  * The work libraries (the result of analyze and elaborate) are kept here, in the page, and sent with every job,
  * so they survive a worker restart. They belong to one VHDL standard: analysing with another starts afresh.
  */
-import { parseLine, nvcTime, timeToFs, formatFs, isError } from './diagnostics.js';
+import { parseLine, timeToFs, formatFs, isError } from './diagnostics.js';
+import { analysisSteps, elabArgs, runArgs, chain, simulateSteps } from './commands.js';
 
 export { parseLine, parseDiagnostics, timeToFs, formatFs, isError } from './diagnostics.js';
 export { parseVcd, toTrace, valueAt } from './vcd.js';
@@ -135,45 +136,6 @@ export function createEngine(options = {}) {
     return std;
   }
 
-  const base = std => [`--std=${std}`, '--messages=compact'];
-
-  // Analysis steps: consecutive files of the same library are analysed together.
-  function analysisSteps(std, files, relaxed) {
-    const steps = [];
-    let lib = null, names = [];
-    const flush = () => {
-      if (names.length) steps.push([...base(std), ...(lib && lib !== 'work' ? [`--work=${lib}`] : []), '-a',
-        ...(relaxed ? ['--relaxed'] : []), ...names]);
-      names = [];
-    };
-    for (const f of files) {
-      const l = (f.library || 'work').toLowerCase();
-      if (!/^[a-z][a-z0-9_]*$/.test(l)) throw new Error(`invalid library name ${f.library}`);
-      if (l !== lib) { flush(); lib = l; }
-      names.push(f.name);
-    }
-    flush();
-    return steps;
-  }
-
-  function elabArgs(std, top, { generics = {}, arch } = {}) {
-    if (!top || !/^[A-Za-z][A-Za-z0-9_.]*$/.test(top)) throw new Error(`invalid top-level name ${JSON.stringify(top)}`);
-    const g = Object.entries(generics).map(([k, v]) => `-g${k}=${v}`);
-    return [...base(std), '-e', ...g, arch ? `${top}-${arch}` : top];
-  }
-
-  function runArgs(std, unit, o) {
-    const a = [...base(std), '-r', unit];
-    if (o.stopTime !== undefined && o.stopTime !== null) a.push(`--stop-time=${nvcTime(o.stopTime)}`);
-    a.push(`--exit-severity=${o.exitSeverity || 'error'}`);
-    const waves = o.waves === undefined ? 'vcd' : o.waves;
-    if (waves) {
-      a.push(`--wave=wave.${waves}`, `--format=${waves}`);
-      for (const s of o.signals || []) a.push(`--include=${s}`);
-    }
-    return { args: a, waves };
-  }
-
   // Collect a job's output lines into diagnostics and a log.
   function collector() {
     const c = { log: [], diagnostics: [] };
@@ -228,9 +190,7 @@ export function createEngine(options = {}) {
   function simulate(o) {
     const std = stdOf(o.std || opts.std);
     const list = sourcesOf(o.files);
-    const steps = [...analysisSteps(std, list, o.relaxed), elabArgs(std, o.top, o)];
-    const { args, waves } = runArgs(std, o.arch ? `${o.top}-${o.arch}` : o.top, o);
-    steps.push(args);
+    const { steps, waves } = simulateSteps(std, list, o);
     return startRun({ std, files: Object.fromEntries(list.map(f => [f.name, f.text])), steps, waves,
       stopTime: o.stopTime, timeoutMs: o.timeoutMs, onEvent: o.onEvent });
   }
@@ -263,7 +223,8 @@ export function createEngine(options = {}) {
         const s = out.summary;
         const simulated = s !== null;
         let status;
-        if (!simulated) status = 'error';                                // analysis or elaboration failed
+        if (!simulated && r.code === -1 && out.reports.length) status = 'failure';   // the engine crashed mid-run
+        else if (!simulated) status = 'error';                           // analysis or elaboration failed
         else if (r.code !== 0) status = 'failure';
         else if (s.nextFs !== null && stopFs !== null && s.nextFs > stopFs) status = 'stopped';
         else status = 'finished';
@@ -333,20 +294,6 @@ export function createEngine(options = {}) {
     get libraries() { return Object.keys(session.libs); },
     terminate() { generation++; kill(new AbortError('terminated')); }
   };
-}
-
-// Merge consecutive steps with the same global options into one NVC invocation ("-a f.vhd -e tb -r tb"): one
-// WebAssembly instance instead of three. Steps with another --work stay separate.
-function chain(steps) {
-  const split = s => { const i = s.findIndex(a => a === '-a' || a === '-e' || a === '-r'); return [s.slice(0, i), s.slice(i)]; };
-  const out = [];
-  for (const s of steps) {
-    const [g, cmds] = split(s);
-    const last = out[out.length - 1];
-    if (last && JSON.stringify(last.g) === JSON.stringify(g)) last.cmds.push(...cmds);
-    else out.push({ g, cmds: [...cmds] });
-  }
-  return out.map(x => [...x.g, ...x.cmds]);
 }
 
 function pickDone(r) {

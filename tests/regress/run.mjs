@@ -56,12 +56,13 @@ function loadTests() {
 
 function run(cmd, args, cwd) {
   return new Promise(resolve => {
-    const p = spawn(cmd, args, { cwd, env: { ...process.env, NVC_COLORS: 'never' } });
+    // stderr goes into the stdout pipe (2>&1), so the output keeps the order it was written in: two pipes read
+    // separately interleave at random (issue106 prints to both).
+    const p = spawn('sh', ['-c', 'exec "$@" 2>&1', 'sh', cmd, ...args], { cwd, env: { ...process.env, NVC_COLORS: 'never' } });
     // Keep raw bytes and decode once: decoding chunk by chunk breaks UTF-8 sequences split across chunks
     // (NVC prints NUL as U+2400), and native and wasm write in different chunk sizes.
     const chunks = [];
     p.stdout.on('data', d => chunks.push(d));
-    p.stderr.on('data', d => chunks.push(d));
     const t = setTimeout(() => p.kill('SIGKILL'), TIMEOUT);
     const t0 = Date.now();
     p.on('close', (code, sig) => {

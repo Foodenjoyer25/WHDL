@@ -105,6 +105,26 @@ await check('timeout: the worker is replaced, reusing the compiled module', asyn
   assert.equal(hits['nvc.wasm'], 1);
 });
 
+await check('deep recursion: about 2,000 nested calls work; a stack overflow is a failure with a clear message', async () => {
+  const deep = n => `entity deep is end;
+architecture a of deep is
+  function depth(n : natural) return natural is begin if n = 0 then return 0; end if; return 1 + depth(n - 1); end;
+begin
+  process begin report "start"; wait for 1 ns; report "depth = " & integer'image(depth(${n})); wait; end process;
+end;
+`;
+  const ok = await simulate(first.page, { 'deep.vhd': deep(2000) }, 'deep');
+  assert.equal(ok.status, 'finished');
+  assert.deepEqual(ok.reports, ['start', 'depth = 2000']);
+  const r = await first.page.evaluate(async src => {
+    const r = await window.engine.simulate({ files: { 'deep.vhd': src }, top: 'deep' }).result;
+    return { status: r.status, reports: r.reports.map(x => x.message), last: r.diagnostics.at(-1).message };
+  }, deep(100000));
+  assert.equal(r.status, 'failure');
+  assert.deepEqual(r.reports, ['start']);
+  assert.match(r.last, /^stack overflow: subprogram calls nested too deeply/);
+});
+
 await check('a new build gets a new cache and the old one is deleted', async () => {
   await context.route('**/packages/engine/dist/manifest.json', async route => {
     const res = await route.fetch();

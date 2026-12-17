@@ -117,6 +117,24 @@ test('statuses: finished, failure, error', async () => {
   assert.match(err.diagnostics[0].message, /cannot find unit WORK.NOSUCH/);
 });
 
+const deep = n => `entity deep is end;
+architecture a of deep is
+  function depth(n : natural) return natural is begin if n = 0 then return 0; end if; return 1 + depth(n - 1); end;
+begin
+  process begin report "start"; wait for 1 ns; report "depth = " & integer'image(depth(${n})); wait; end process;
+end;
+`;
+test('a stack overflow from deep recursion ends the run in failure, with a clear message', async () => {
+  const r = await engine.simulate({ files: { 'deep.vhd': deep(1000000) }, top: 'deep' }).result;
+  assert.equal(r.status, 'failure');
+  assert.equal(r.code, -1);
+  assert.deepEqual(r.reports.map(x => x.message), ['start']);
+  assert.match(r.diagnostics.at(-1).message, /^stack overflow: subprogram calls nested too deeply/);
+  const ok = await engine.simulate({ files: { 'deep.vhd': deep(1000) }, top: 'deep' }).result;
+  assert.equal(ok.status, 'finished');
+  assert.equal(ok.reports[1].message, 'depth = 1000');
+});
+
 test('a design without signals still gets a (empty) VCD', async () => {
   const r = await engine.simulate({ files: { 'q.vhd': quiet }, top: 'quiet' }).result;
   assert.equal(r.status, 'finished');
