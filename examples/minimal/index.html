@@ -157,9 +157,9 @@ end architecture;
       line.append(`${ev.severity}: ${ev.message}`);
     }
     $('out').append(line);
-    // what to do about it, for the messages @whdl/client/messages knows
-    const hint = (ev.kind === 'diagnostic' || ev.kind === 'report') && explain(ev, { lang: 'en' }).hint;
-    if (hint) $('out').append(Object.assign(document.createElement('div'), { className: 'hint', textContent: `hint: ${hint}` }));
+    // what to do about it, in French, for the messages @whdl/client/messages knows
+    const hint = (ev.kind === 'diagnostic' || ev.kind === 'report') && explain(ev, { lang: 'fr' }).hint;
+    if (hint) $('out').append(Object.assign(document.createElement('div'), { className: 'hint', lang: 'fr', textContent: `conseil : ${hint}` }));
   }
 
   function selectLine(n) {

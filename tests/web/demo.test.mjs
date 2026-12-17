@@ -61,7 +61,7 @@ await check('analysis errors are reported and link to their line', async () => {
   await waitStatus(/^(Finished|Stopped|Failed|Did not run)/);
   assert.match(await status(), /^Did not run: 1 error\(s\)/);
   assert.match(await out(), /line 18: error: logical operators "or" and "and" cannot be mixed without parentheses/);
-  assert.match(await out(), /hint: VHDL gives or and and no precedence over each other/);
+  assert.match(await out(), /conseil : VHDL ne donne pas de priorité entre or et and : ajoutez des parenthèses/);
   await page.click('#out a.loc');
   const sel = await page.evaluate(() => { const t = document.getElementById('src'); return t.value.slice(t.selectionStart, t.selectionEnd); });
   assert.match(sel, /count <= count \+ 1 or rst and clk;/);
