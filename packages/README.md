@@ -44,10 +44,11 @@ on how to fix each one:
 
 ```js
 import { explain, explainStatus } from '@whdl/client/messages';
-explain(d);                  // { id: 'undeclared', message: '« en » n\'est pas déclaré', hint: 'Vérifiez…', severity: 'erreur' }
-explain(d, { lang: 'en' });  // NVC's text, with an English hint
-explainStatus(r);            // { message: 'Simulation terminée à 30 ns.', hint: null }
+explain(d, { lang: 'en' });        // { id: 'undeclared', message: 'no visible declaration for EN', hint: 'Check the spelling…', severity: 'error' }
+explainStatus(r, { lang: 'en' });  // { message: 'Simulation finished at 30 ns.', hint: null }
 ```
+
+Without `lang`, the message, hint and severity come back in French. In English, `message` is NVC's own text.
 
 It knows 44 messages, matched on NVC's text (NVC has no message ids; the ids are WHDL's). Others come back with
 `id: null` and NVC's text. `tests/fixtures/mistakes.mjs` holds 60 typical beginner mistakes; the Node tests run each
