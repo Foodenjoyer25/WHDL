@@ -177,7 +177,8 @@ code: it is GPL-3.0-or-later with the rest of the repository, and its authors co
 an application needs to bundle it into its own code.
 
 ### Phase 3: CodeLab integration — **done 2026-12-21** on a CodeLab branch, not merged or deployed yet
-Done in CodeLab, on branch `claude/awesome-meitner-u336xo` (commit `3657d7d`, started from CodeLab's `main`). An
+Done in CodeLab, on branch `claude/awesome-meitner-u336xo` (commits `3657d7d` and `b27aaf5`, started from CodeLab's
+`main`). An
 earlier attempt (2026-12-16) was withdrawn until WHDL was final; this one was rebuilt on the final engine.
 - **The engine in CodeLab**: `public/vendor/whdl` is an export of this repository (`scripts/export.mjs`, WHDL
   `e44431d`, build `6d1d4a38ab71fa71`, 6.4 MB on disk, about 2 MB compressed download). It runs in a Web Worker in
@@ -197,13 +198,24 @@ earlier attempt (2026-12-16) was withdrawn until WHDL was final; this one was re
   localStorage; a choice of engine (automatic, CodeLab's, WHDL) and of VHDL standard; an error opens the right file
   at the right line; VCD download (WHDL's own, or converted from CodeLab's simulator); the simulated time during a
   run, and a Stop button (`abort()`).
+- **Sharing** (`b27aaf5`): a link that holds the whole Labo project (files, libraries, standard, top entity),
+  deflate-compressed and base64url-encoded after the `#` of the URL, so it never reaches the server; export and
+  import of a `.json` project file, and import of `.vhd` files. A project received is checked (names, libraries, at
+  most 50 files and 1 MB of code) and replaces the current one only after confirmation.
+- **Viewer for big designs** (`b27aaf5`): `public/js/vhdl-scope.js` draws every timing diagram of the Labo on a
+  canvas. It shows the whole hierarchy of the design (from the VCD, the generated testbench removed) in a tree with
+  a filter; zooms down to the femtosecond; pans by dragging, Shift + wheel or the keyboard; has a marker with the time
+  to the cursor and jumps to the previous or next change of a signal. It only draws what is visible: a binary search
+  finds the first change of the window, and the changes that fall in one pixel are drawn as one block. Measured in
+  Chromium: eight counters run for 1 ms (3.8 million changes) simulate in 2.6 s, and each zoom redraws in 20–40 ms.
+  Lessons keep CodeLab's `vhdl-wave.js` (course-sized designs).
 - **Offline**: a service worker keeps the site's files; the engine's `.wasm` and library packs stay in WHDL's own
   cache (`whdl-engine-<build>`).
 - **Server**: `nvc.wasm` served as `application/wasm` and gzipped (2.7 MB to 0.8 MB), a CSP with
   `'wasm-unsafe-eval'` and `worker-src`; on Vercel the function bundles the engine.
 - **Tests** (in CodeLab): `scripts/vhdl-whdl-test.js` in `npm test` (traces and logs identical to CodeLab's
   simulator on its reference cases, verdicts, French messages, progress, server fallback) and
-  `scripts/vhdl-whdl-browser-test.mjs` (28 checks in Chromium: Labo, lessons, Stop, offline).
+  `scripts/vhdl-whdl-browser-test.mjs` (in Chromium: Labo, lessons, Stop, the viewer, sharing, offline).
 - **Updating the engine**: `node scripts/export.mjs <codelab>/public/vendor/whdl` here, then CodeLab's tests.
 
 Left to do:
@@ -211,8 +223,9 @@ Left to do:
   the GPL requires the corresponding source for the engine that students download; CodeLab's README and
   `public/vendor/whdl/WHDL.md` point to this repository, but no page of the app links to it yet (§2).
 - Merge the CodeLab branch (CodeLab's CI runs on pull requests and `main` only) and deploy.
-- Sharing a Labo project by URL or file; a waveform viewer for big designs (CodeLab's `vhdl-wave.js` draws the
-  trace at the end of a run, which is enough for course-sized designs).
+- The viewer gets the waveforms at the end of a run, from the VCD; very long runs of very big designs are limited by
+  the browser's memory (the VCD text, then its change lists). Streaming the waveforms during the run (FST, or
+  changes sent with the progress events) would lift that limit; not needed for course work.
 
 Original scope:
 - Engine selection in `editor.js` / `app-lesson.js`: the JS simulator first, then WHDL when the design is
@@ -270,9 +283,9 @@ Original scope:
   [ghdl-browser](https://github.com/UnsignedChad/ghdl-browser) runs 20 of its 26 simple designs with a JavaScript
   scheduler and crashes on `ieee.numeric_std`. The `Engine` interface can take a GHDL back end if that changes.
 - **Left to the application** (CodeLab, phase 3), since they are about the page and not the engine: saving
-  projects (done in phase 3, in localStorage) and sharing them by URL or file (not done); showing waveforms
-  (CodeLab's `vhdl-wave.js` for small designs, an embedded viewer for big ones; the engine gives the VCD at the end
-  of the run, and the time during it).
+  projects (done in phase 3, in localStorage) and sharing them by URL or file (done in phase 3); showing waveforms
+  (done in phase 3: CodeLab's `vhdl-wave.js` in lessons, its own canvas viewer for big designs in the Labo; the
+  engine gives the VCD at the end of the run, and the time during it).
 
 Original scope:
 - Waveforms: stream FST, or show signal changes during the run, for long simulations. Consider embedding a
