@@ -176,7 +176,45 @@ Left for later: character values in VCD come out in lower case (NVC writes them 
 code: it is GPL-3.0-or-later with the rest of the repository, and its authors could still relicense it (MIT, say) if
 an application needs to bundle it into its own code.
 
-### Phase 3: CodeLab integration (≈1–2 weeks)
+### Phase 3: CodeLab integration — **done 2026-12-21** on a CodeLab branch, not merged or deployed yet
+Done in CodeLab, on branch `claude/awesome-meitner-u336xo` (commit `3657d7d`, started from CodeLab's `main`). An
+earlier attempt (2026-12-16) was withdrawn until WHDL was final; this one was rebuilt on the final engine.
+- **The engine in CodeLab**: `public/vendor/whdl` is an export of this repository (`scripts/export.mjs`, WHDL
+  `e44431d`, build `6d1d4a38ab71fa71`, 6.4 MB on disk, about 2 MB compressed download). It runs in a Web Worker in
+  the browser and a worker thread on the server. `public/js/vhdl-whdl.js` (CodeLab, MIT) gives it the interface of
+  CodeLab's own simulator: a design with ports is simulated inside a generated testbench that applies the same
+  automatic stimuli, so the comparison with the solution is the same code for both engines.
+- **Engine selection**: CodeLab's simulator first; WHDL when it rejects the code at analysis or does not support it
+  (packages, records, `std.textio`, `process (all)`…), in the browser and in server-side checks. Code that WHDL
+  rejects too keeps CodeLab's French message. Lessons have a "Simulateur complet" checkbox that picks WHDL directly.
+- **Grading**: `equivalence()` is split into `comparePorts` / `compareRuns`, shared by both engines;
+  `lib/vhdl-check.js` takes an engine. Server: `VHDL_ENGINE=whdl` sends every check to WHDL, `ENABLE_WHDL=0` turns it
+  off; native GHDL stays available as `VHDL_ENGINE=ghdl`. Same verdict from both engines on the 114 checks of the 43
+  FPGA exercises (solutions, starter code, `falling_edge` variants).
+- **Messages**: NVC's diagnostics in French with a hint (`@whdl/client/messages`, `lang: 'fr'`); the text of a
+  student's own `report` is never translated.
+- **Labo VHDL**: projects of several files, each in a library (`work` by default), kept in the browser's
+  localStorage; a choice of engine (automatic, CodeLab's, WHDL) and of VHDL standard; an error opens the right file
+  at the right line; VCD download (WHDL's own, or converted from CodeLab's simulator); the simulated time during a
+  run, and a Stop button (`abort()`).
+- **Offline**: a service worker keeps the site's files; the engine's `.wasm` and library packs stay in WHDL's own
+  cache (`whdl-engine-<build>`).
+- **Server**: `nvc.wasm` served as `application/wasm` and gzipped (2.7 MB to 0.8 MB), a CSP with
+  `'wasm-unsafe-eval'` and `worker-src`; on Vercel the function bundles the engine.
+- **Tests** (in CodeLab): `scripts/vhdl-whdl-test.js` in `npm test` (traces and logs identical to CodeLab's
+  simulator on its reference cases, verdicts, French messages, progress, server fallback) and
+  `scripts/vhdl-whdl-browser-test.mjs` (28 checks in Chromium: Labo, lessons, Stop, offline).
+- **Updating the engine**: `node scripts/export.mjs <codelab>/public/vendor/whdl` here, then CodeLab's tests.
+
+Left to do:
+- **Before CodeLab is deployed with the engine**: WHDL must be public (or its source shipped another way), since
+  the GPL requires the corresponding source for the engine that students download; CodeLab's README and
+  `public/vendor/whdl/WHDL.md` point to this repository, but no page of the app links to it yet (§2).
+- Merge the CodeLab branch (CodeLab's CI runs on pull requests and `main` only) and deploy.
+- Sharing a Labo project by URL or file; a waveform viewer for big designs (CodeLab's `vhdl-wave.js` draws the
+  trace at the end of a run, which is enough for course-sized designs).
+
+Original scope:
 - Engine selection in `editor.js` / `app-lesson.js`: the JS simulator first, then WHDL when the design is
   `unsupported` or when the user ticks "full simulator".
 - Grading: `equivalence()` runs on histories from either engine. Server-side checks (`lib/vhdl-check.js`) gain
@@ -200,8 +238,9 @@ an application needs to bundle it into its own code.
   linked with stack checks. The regression runner read stdout and stderr in racy order (one flaky test).
 - **Found, not fixed** (NVC, upstream): `S'DELAYED(T)` starts at the type's leftmost value instead of S's initial
   value (kept as a known difference); `v'reverse_range'left` is accepted and wrong.
-- **Not done**: the comparison with CodeLab's JavaScript simulator runs only with a CodeLab checkout
-  (`tests/node/codelab.test.mjs`), and CodeLab's own cases were not imported: CodeLab stays out until WHDL is final.
+- **Not done**: the comparison with CodeLab's JavaScript simulator runs here only with a CodeLab checkout
+  (`tests/node/codelab.test.mjs`), and CodeLab's own cases were not imported. Since phase 3, CodeLab's own tests
+  compare the two engines on every change to CodeLab.
 
 Original scope:
 - Generalise `vhdl-ghdl-compare.js` into a three-way comparison (JS simulator, WHDL, native GHDL) that runs on every PR.
@@ -231,8 +270,9 @@ Original scope:
   [ghdl-browser](https://github.com/UnsignedChad/ghdl-browser) runs 20 of its 26 simple designs with a JavaScript
   scheduler and crashes on `ieee.numeric_std`. The `Engine` interface can take a GHDL back end if that changes.
 - **Left to the application** (CodeLab, phase 3), since they are about the page and not the engine: saving
-  projects in IndexedDB and sharing them by URL or file; showing waveforms (CodeLab's `vhdl-wave.js` for small
-  designs, an embedded viewer for big ones; the engine gives the VCD at the end of the run, and the time during it).
+  projects (done in phase 3, in localStorage) and sharing them by URL or file (not done); showing waveforms
+  (CodeLab's `vhdl-wave.js` for small designs, an embedded viewer for big ones; the engine gives the VCD at the end
+  of the run, and the time during it).
 
 Original scope:
 - Waveforms: stream FST, or show signal changes during the run, for long simulations. Consider embedding a
