@@ -1,11 +1,12 @@
 # Drafts for NVC (github.com/nickg/nvc)
 
-Three new issues and one comment on an existing issue, ready to paste. Each was reproduced on unpatched NVC master
+Four new issues and one comment on an existing issue, ready to paste. Each was reproduced on unpatched NVC master
 (`nvc 1.24-devel (2e35844)`, Linux x86-64), built both with LLVM 18.1.3 (NVC's default) and interpreter-only, with
 the same results, and compared with GHDL 4.1.0. If NVC master has moved on when you post, it is worth re-running
 the reproducers first. Searched NVC's issues first (2026-12-17): the port bug is already #1340 (open), so it gets a
 comment; nothing was found for the other three (#637 has the same error message as issue 2 but is a different
-cause: Windows UCRT, fixed in 2024).
+cause: Windows UCRT, fixed in 2024). Issue 4 was added on 2026-12-22, reproduced the same way and searched for the same
+day: no issue mentions it (the only hit for `reverse_range`, #1390, is about VHDL-2019 extended ranges).
 
 Nothing here mentions WHDL. Post them in any order.
 
@@ -287,3 +288,52 @@ delayed.vhd:12:9:@1ns:(report note): s'delayed = '1', n'delayed = 42
 The cause looks like the `IMPLICIT_DELAYED` case in `src/lower.c`, which initialises the implicit signal with
 `lower_default_value(parent, type, VCODE_INVALID_REG)`, the type's default, rather than with the prefix's initial
 value.
+
+---
+
+## Issue 4
+
+**Title:** `X'REVERSE_RANGE'LEFT` gives `X'LEFT`: the reversal is lost when an attribute is applied to `'REVERSE_RANGE`
+
+**Body:**
+
+NVC accepts an attribute applied to `'REVERSE_RANGE` (`sem.c` allows `'RANGE` and `'REVERSE_RANGE` as the prefix of
+`'LEFT`, `'RIGHT`, `'ASCENDING`…), but it evaluates `X'REVERSE_RANGE'LEFT` as if it were `X'RANGE'LEFT`. For
+`v : bit_vector(7 downto 0)`, `v'reverse_range` is `0 to 7`, so its `'left` should be 0, its `'right` 7 and its
+`'ascending` true.
+
+```vhdl
+entity reverse is
+end entity;
+
+architecture test of reverse is
+begin
+    process is
+        variable v : bit_vector(7 downto 0);
+    begin
+        -- v'reverse_range is 0 to 7
+        report "left = " & integer'image(v'reverse_range'left)
+            & ", right = " & integer'image(v'reverse_range'right)
+            & ", ascending = " & boolean'image(v'reverse_range'ascending);
+        wait;
+    end process;
+end architecture;
+```
+
+```
+$ nvc --std=2008 -a reverse.vhd -e reverse -r
+** Note: 0ms+0: left = 7, right = 0, ascending = false
+```
+
+Expected (GHDL 4.1, with `--std=08` and `--std=93`):
+
+```
+reverse.vhd:10:9:@0ms:(report note): left = 0, right = 7, ascending = true
+```
+
+Same result with `--std=1993`, with or without LLVM. `'LOW`, `'HIGH` and `'LENGTH` are not affected, since they do
+not depend on the direction.
+
+The cause looks like the `ATTR_LEFT` … `ATTR_ASCENDING` case of `simp.c`, which rewrites `X'RANGE(n)'LEFT` to
+`X'LEFT(n)` and does the same for `ATTR_REVERSE_RANGE`. For a reversed range the rewrite would need to swap `'LEFT`
+and `'RIGHT` and negate `'ASCENDING` (or not apply to `'REVERSE_RANGE`).

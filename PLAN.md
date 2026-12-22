@@ -256,7 +256,8 @@ Original scope:
   job with a bare message, and could write over static data in Node. It is now a clear `failure`, and the module is
   linked with stack checks. The regression runner read stdout and stderr in racy order (one flaky test).
 - **Found, not fixed** (NVC, upstream): `S'DELAYED(T)` starts at the type's leftmost value instead of S's initial
-  value (kept as a known difference); `v'reverse_range'left` is accepted and wrong.
+  value (kept as a known difference); `v'reverse_range'left` gives `v'left` (the reversal is lost in `simp.c`).
+  Both are drafted for NVC in `upstream/nvc-issues.md` (issues 3 and 4).
 - **Not done**: the comparison with CodeLab's JavaScript simulator runs here only with a CodeLab checkout
   (`tests/node/codelab.test.mjs`), and CodeLab's own cases were not imported. Since phase 3, CodeLab's own tests
   compare the two engines on every change to CodeLab.
