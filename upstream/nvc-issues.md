@@ -1,18 +1,34 @@
-# Drafts for NVC (github.com/nickg/nvc)
+# Reports filed with NVC (github.com/nickg/nvc)
 
-Four new issues and one comment on an existing issue, ready to paste. Each was reproduced on unpatched NVC master
-(`nvc 1.24-devel (2e35844)`, Linux x86-64), built both with LLVM 18.1.3 (NVC's default) and interpreter-only, with
-the same results, and compared with GHDL 4.1.0. If NVC master has moved on when you post, it is worth re-running
-the reproducers first. Searched NVC's issues first (2026-12-17): the port bug is already #1340 (open), so it gets a
-comment; nothing was found for the other three (#637 has the same error message as issue 2 but is a different
-cause: Windows UCRT, fixed in 2024). Issue 4 was added on 2026-12-22, reproduced the same way and searched for the same
-day: no issue mentions it (the only hit for `reverse_range`, #1390, is about VHDL-2019 extended ranges).
+Four new issues and one comment on an existing issue, all posted on 2026-12-22:
 
-Nothing here mentions WHDL. Post them in any order.
+| Report | Posted as | Date |
+|---|---|---|
+| Issue 1: `a or b and c` is accepted | [#1801](https://github.com/nickg/nvc/issues/1801) | 2026-12-22 |
+| Issue 2: `--format=vcd` fails when the design has no signals | [#1802](https://github.com/nickg/nvc/issues/1802) | 2026-12-22 |
+| Issue 3: `S'DELAYED(T)` starts at the type's leftmost value | [#1803](https://github.com/nickg/nvc/issues/1803) | 2026-12-22 |
+| Issue 4: `X'REVERSE_RANGE'LEFT` loses the reversal | [#1804](https://github.com/nickg/nvc/issues/1804) | 2026-12-22 |
+| Comment: a port bound to one bit is dumped as the whole vector | [comment on #1340](https://github.com/nickg/nvc/issues/1340#issuecomment-7970173386) | 2026-12-22 |
+
+The texts below are the drafts. The posted versions differ in three ways: each ends with a line giving the NVC commit
+and saying that an AI assistant helped, the lines of each paragraph are joined, and the diff in issue 1 also shows the
+unchanged lines that build the expression.
+
+Each was reproduced on unpatched NVC master (`nvc 1.24-devel (2e35844)`, Linux x86-64), built both with LLVM 18.1.3
+(NVC's default) and interpreter-only, with the same results, and compared with GHDL 4.1.0. The reproducers were run
+again on 2026-12-22, just before posting (interpreter-only; master was still `2e35844`). Searched NVC's issues first
+(2026-12-17): the port bug is already #1340 (open), so it gets a comment; nothing was found for the other three (#637
+has the same error message as issue 2 but is a different cause: Windows UCRT, fixed in 2024). Issue 4 was added on
+2026-12-22, reproduced the same way and searched for the same day: no issue mentions it (the only hit for
+`reverse_range`, #1390, is about VHDL-2019 extended ranges).
+
+Nothing in the posted texts mentions WHDL.
 
 ---
 
 ## Issue 1
+
+**Posted:** [#1801](https://github.com/nickg/nvc/issues/1801), 2026-12-22
 
 **Title:** `a or b and c` is accepted: logical operators should not mix without parentheses
 
@@ -90,6 +106,8 @@ is useful.
 
 ## Issue 2
 
+**Posted:** [#1802](https://github.com/nickg/nvc/issues/1802), 2026-12-22
+
 **Title:** `--format=vcd` fails with "fstReaderOpen failed for temporary FST file" when the design has no signals
 
 **Body:**
@@ -160,6 +178,8 @@ Happy to open a pull request.
 ---
 
 ## Comment on #1340 ("Wrong signal in FST file")
+
+**Posted:** [comment on #1340](https://github.com/nickg/nvc/issues/1340#issuecomment-7970173386), 2026-12-22
 
 **Body:**
 
@@ -247,6 +267,8 @@ variable would be the real fix.
 
 ## Issue 3
 
+**Posted:** [#1803](https://github.com/nickg/nvc/issues/1803), 2026-12-22
+
 **Title:** `S'DELAYED(T)` starts at the type's leftmost value instead of S's initial value
 
 **Body:**
@@ -292,6 +314,8 @@ value.
 ---
 
 ## Issue 4
+
+**Posted:** [#1804](https://github.com/nickg/nvc/issues/1804), 2026-12-22
 
 **Title:** `X'REVERSE_RANGE'LEFT` gives `X'LEFT`: the reversal is lost when an attribute is applied to `'REVERSE_RANGE`
 
