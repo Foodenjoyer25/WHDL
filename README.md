@@ -46,7 +46,7 @@ docker run --rm -v "$PWD":/src whdl-build build/build.sh
 CI also uploads the built engine as the `whdl-engine-dist` artifact of every run.
 
 The demo page (`examples/minimal/`) is an editor with a few examples, a choice of VHDL standard, the run's messages with a hint for each
-error, the run time and a download of the VCD. Its interface is in English or French.
+error, the run time and a download of the VCD. Its interface is in English, or in French from its language menu.
 
 ## Using it in an application
 

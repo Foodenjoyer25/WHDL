@@ -158,8 +158,8 @@ end architecture;
     }
   };
 
-  // The language: the menu's choice, kept in localStorage; otherwise French if the browser prefers it.
-  let lang = localStorage.getItem('whdl-lang') || (/^fr\b/i.test(navigator.language) ? 'fr' : 'en');
+  // The language: the menu's choice, kept in localStorage; English until the menu is used.
+  let lang = localStorage.getItem('whdl-lang') === 'fr' ? 'fr' : 'en';
   const T = () => TEXT[lang];
 
   // The status line and the output are kept as data, so a change of language redraws them.
