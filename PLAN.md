@@ -176,9 +176,9 @@ Left for later: character values in VCD come out in lower case (NVC writes them 
 code: it is GPL-3.0-or-later with the rest of the repository, and its authors could still relicense it (MIT, say) if
 an application needs to bundle it into its own code.
 
-### Phase 3: CodeLab integration — **done 2026-12-21** on a CodeLab branch, not merged or deployed yet
-Done in CodeLab, on branch `claude/awesome-meitner-u336xo` (commits `3657d7d` and `b27aaf5`, started from CodeLab's
-`main`). An
+### Phase 3: CodeLab integration — **done, merged and deployed 2026-12-22** (CodeLab pull request #72)
+Done in CodeLab (commits `3657d7d` and `b27aaf5`), merged into CodeLab's `main` by pull request #72 (`8167137`,
+CodeLab's CI green) and deployed to production by Vercel the same day. An
 earlier attempt (2026-12-16) was withdrawn until WHDL was final; this one was rebuilt on the final engine.
 - **The engine in CodeLab**: `public/vendor/whdl` is an export of this repository (`scripts/export.mjs`, WHDL
   `e44431d`, build `6d1d4a38ab71fa71`, 6.4 MB on disk, about 2 MB compressed download). It runs in a Web Worker in
@@ -218,11 +218,17 @@ earlier attempt (2026-12-16) was withdrawn until WHDL was final; this one was re
   `scripts/vhdl-whdl-browser-test.mjs` (in Chromium: Labo, lessons, Stop, the viewer, sharing, offline).
 - **Updating the engine**: `node scripts/export.mjs <codelab>/public/vendor/whdl` here, then CodeLab's tests.
 
+- **Source link** (`85d222f`, on a CodeLab branch, not merged yet): the Labo VHDL page and every lesson result
+  from the full simulator say it is free software under the GPL and link to this repository; the exact version
+  shipped (WHDL and NVC commits) is in `public/vendor/whdl/WHDL.md`.
+
 Left to do:
-- **Before CodeLab is deployed with the engine**: WHDL must be public (or its source shipped another way), since
-  the GPL requires the corresponding source for the engine that students download; CodeLab's README and
-  `public/vendor/whdl/WHDL.md` point to this repository, but no page of the app links to it yet (§2).
-- Merge the CodeLab branch (CodeLab's CI runs on pull requests and `main` only) and deploy.
+- **Make WHDL public, now** (§2): the engine is deployed, so the GPL requires its corresponding source to be
+  available to the students who download it; this repository is still private.
+- Merge the CodeLab branch with the source link (`85d222f`).
+- Make `main` the default branch of this repository and delete `claude/awesome-meitner-u336xo` (the two point at
+  the same commit since 2026-12-22; this session cannot change repository settings), so that the source link and
+  CodeLab's README lead to `main`.
 - The viewer gets the waveforms at the end of a run, from the VCD; very long runs of very big designs are limited by
   the browser's memory (the VCD text, then its change lists). Streaming the waveforms during the run (FST, or
   changes sent with the progress events) would lift that limit; not needed for course work.
