@@ -218,17 +218,17 @@ earlier attempt (2026-12-16) was withdrawn until WHDL was final; this one was re
   `scripts/vhdl-whdl-browser-test.mjs` (in Chromium: Labo, lessons, Stop, the viewer, sharing, offline).
 - **Updating the engine**: `node scripts/export.mjs <codelab>/public/vendor/whdl` here, then CodeLab's tests.
 
-- **Source link** (`85d222f`, on a CodeLab branch, not merged yet): the Labo VHDL page and every lesson result
-  from the full simulator say it is free software under the GPL and link to this repository; the exact version
-  shipped (WHDL and NVC commits) is in `public/vendor/whdl/WHDL.md`.
+- **Source link** (CodeLab pull request #78, merged and deployed 2026-12-22): the Labo VHDL page and every lesson
+  result from the full simulator say it is free software under the GPL and link to this repository. The address is
+  kept in one place, `VhdlWhdl.SOURCE` in `public/js/vhdl-whdl.js`; the exact version shipped (WHDL and NVC commits)
+  is in `public/vendor/whdl/WHDL.md`.
 
 Left to do:
 - **Make WHDL public, now** (§2): the engine is deployed, so the GPL requires its corresponding source to be
   available to the students who download it; this repository is still private.
-- Merge the CodeLab branch with the source link (`85d222f`).
-- Make `main` the default branch of this repository and delete `claude/awesome-meitner-u336xo` (the two point at
-  the same commit since 2026-12-22; this session cannot change repository settings), so that the source link and
-  CodeLab's README lead to `main`.
+- Make `main` the default branch of this repository, then delete `claude/awesome-meitner-u336xo`, and delete
+  CodeLab's merged branch of the same name (the session that did this work could neither change repository
+  settings nor delete branches). Since 2026-12-22, changes reach `main` by pull request (#1: the README).
 - The viewer gets the waveforms at the end of a run, from the VCD; very long runs of very big designs are limited by
   the browser's memory (the VCD text, then its change lists). Streaming the waveforms during the run (FST, or
   changes sent with the progress events) would lift that limit; not needed for course work.
