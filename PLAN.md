@@ -222,10 +222,10 @@ earlier attempt (2026-12-16) was withdrawn until WHDL was final; this one was re
   result from the full simulator say it is free software under the GPL and link to this repository. The address is
   kept in one place, `VhdlWhdl.SOURCE` in `public/js/vhdl-whdl.js`; the exact version shipped (WHDL and NVC commits)
   is in `public/vendor/whdl/WHDL.md`.
+- **Public source** (2026-12-22): this repository is public, so the source of the engine that CodeLab ships is
+  available to the students who download it, as the GPL requires (§2), and CodeLab's source link leads to it.
 
 Left to do:
-- **Make WHDL public, now** (§2): the engine is deployed, so the GPL requires its corresponding source to be
-  available to the students who download it; this repository is still private.
 - Make `main` the default branch of this repository, then delete `claude/awesome-meitner-u336xo`, and delete
   CodeLab's merged branch of the same name (the session that did this work could neither change repository
   settings nor delete branches). Since 2026-12-22, changes reach `main` by pull request (#1: the README).
