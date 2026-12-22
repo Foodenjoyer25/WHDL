@@ -133,7 +133,7 @@ Original scope:
   are byte-identical.
 - **Fixes.** Object arenas are shrunk in place on wasm, so large designs no longer exhaust the 2 GB heap (NEORV32
   analysis: 283 MB, was a failure at 2.1 GB). `a or b and c` is now rejected, as in GHDL (a separate parser patch
-  with a unit test, an upstream candidate).
+  with a unit test; reported to NVC on 2026-12-22 as [#1801](https://github.com/nickg/nvc/issues/1801)).
 - **Web.** A first engine and worker (fresh instance per job, compiled module reused; Stop by terminating the
   worker), and the demo page `examples/minimal/`. Phase 2 replaced the engine and worker with `packages/`.
 - **Checks** ([build/README.md](build/README.md)): NVC's regression subset 995/1002 identical to native (the 7
@@ -141,8 +141,9 @@ Original scope:
   (warm median 42 ms); NEORV32 traces identical to native; Playwright and Node tests for the demo and the engine.
 
 Left for later phases: STD.ENV-2019 foreign functions (they need libffi, or direct calls instead); a pointer value
-printed by `assert6`; filing the `a or b and c` fix upstream; the licence of this repository (`build/` and every
-`nvc.wasm` are GPL-3.0).
+printed by `assert6`; filing the `a or b and c` fix upstream (reported on 2026-12-22,
+[#1801](https://github.com/nickg/nvc/issues/1801); no pull request yet); the licence of this
+repository (`build/` and every `nvc.wasm` are GPL-3.0).
 
 Original scope:
 - `build/`: a reproducible Emscripten build (Docker image pinning emsdk and the NVC commit). Outputs `nvc.mjs`,
@@ -164,7 +165,8 @@ Original scope:
   build id (a second visit downloads nothing; a new build replaces the old cache), progress in uncompressed bytes,
   and each standard's libraries fetched on first use.
 - **Two more NVC patches**: a run summary line (`NVC_RUN_SUMMARY`), and a fix for VCD output of designs with no
-  signals (an upstream bug: native NVC fails the same way).
+  signals (an upstream bug: native NVC fails the same way; reported on 2026-12-22 as
+  [#1802](https://github.com/nickg/nvc/issues/1802)).
 - **Numbers** (Chromium, counter testbench, analyse + elaborate + run in one job): engine ready in 40–70 ms after
   the download, first job about 145 ms (loads the VHDL-2008 libraries), then about 50 ms per job.
 - **Tests**: parser unit tests, the client against the real engine in Node (statuses, libraries, generics,
@@ -252,12 +254,15 @@ Original scope:
   Chromium. WHDL is identical to native NVC and to itself in Chromium on all 39, and agrees with GHDL wherever GHDL
   can compare; each exception is written in its case, with the reason.
 - **Found and fixed**: NVC dumped a port bound to part of a signal as the whole signal (new patch
-  `vcd-port-alias.patch`); a stack overflow from deep recursion (about 2,000 nested calls in a browser) crashed the
-  job with a bare message, and could write over static data in Node. It is now a clear `failure`, and the module is
-  linked with stack checks. The regression runner read stdout and stderr in racy order (one flaky test).
+  `vcd-port-alias.patch`; already known upstream as #1340, where we added a
+  [reproducer](https://github.com/nickg/nvc/issues/1340#issuecomment-7970173386) on 2026-12-22); a stack overflow from
+  deep recursion (about 2,000 nested calls in a browser) crashed the job with a bare message, and could write over
+  static data in Node. It is now a clear `failure`, and the module is linked with stack checks. The regression runner
+  read stdout and stderr in racy order (one flaky test).
 - **Found, not fixed** (NVC, upstream): `S'DELAYED(T)` starts at the type's leftmost value instead of S's initial
   value (kept as a known difference); `v'reverse_range'left` gives `v'left` (the reversal is lost in `simp.c`).
-  Both are drafted for NVC in `upstream/nvc-issues.md` (issues 3 and 4).
+  Both were reported to NVC on 2026-12-22, as [#1803](https://github.com/nickg/nvc/issues/1803) and
+  [#1804](https://github.com/nickg/nvc/issues/1804) (texts in `upstream/nvc-issues.md`).
 - **Not done**: the comparison with CodeLab's JavaScript simulator runs here only with a CodeLab checkout
   (`tests/node/codelab.test.mjs`), and CodeLab's own cases were not imported. Since phase 3, CodeLab's own tests
   compare the two engines on every change to CodeLab.
