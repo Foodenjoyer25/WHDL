@@ -68,7 +68,7 @@ await check('analysis errors are reported and link to their line', async () => {
 });
 
 await check('the language menu switches the page, the messages and the hints to French and back', async () => {
-  assert.equal(await page.inputValue('#lang'), 'en');           // Chromium's language here is English
+  assert.equal(await page.inputValue('#lang'), 'en');
   await page.selectOption('#lang', 'fr');
   assert.equal(await page.textContent('#run'), 'Lancer');
   assert.equal(await page.getAttribute('html', 'lang'), 'fr');
@@ -114,6 +114,18 @@ await check('VHDL-1993 libraries load', async () => {
   await waitStatus(/^(Finished|Stopped|Failed|Did not run)/);
   assert.match(await status(), /^Stopped at 200 ns \(stop time reached\)/);
   assert.match(await out(), /count = 5/);
+});
+
+await check('a browser set to French still opens the page in English', async () => {
+  const ctx = await browser.newContext({ locale: 'fr-FR' });
+  const fr = await ctx.newPage();
+  fr.on('pageerror', e => errors.push(e.message));
+  await fr.goto(url);
+  assert.equal(await fr.evaluate(() => navigator.language), 'fr-FR');
+  assert.equal(await fr.inputValue('#lang'), 'en');
+  assert.equal(await fr.getAttribute('html', 'lang'), 'en');
+  assert.equal(await fr.textContent('#run'), 'Run');
+  await ctx.close();
 });
 
 await check('no page errors', async () => assert.deepEqual(errors, []));
