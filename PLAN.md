@@ -225,10 +225,10 @@ earlier attempt (2026-12-16) was withdrawn until WHDL was final; this one was re
 - **Public source** (2026-12-22): this repository is public, so the source of the engine that CodeLab ships is
   available to the students who download it, as the GPL requires (§2), and CodeLab's source link leads to it.
 
+- **Repository** (2026-12-22): `main` is the default branch and changes reach it by pull request (#1: the README);
+  the work branch is deleted.
+
 Left to do:
-- Make `main` the default branch of this repository, then delete `claude/awesome-meitner-u336xo`, and delete
-  CodeLab's merged branch of the same name (the session that did this work could neither change repository
-  settings nor delete branches). Since 2026-12-22, changes reach `main` by pull request (#1: the README).
 - The viewer gets the waveforms at the end of a run, from the VCD; very long runs of very big designs are limited by
   the browser's memory (the VCD text, then its change lists). Streaming the waveforms during the run (FST, or
   changes sent with the progress events) would lift that limit; not needed for course work.
