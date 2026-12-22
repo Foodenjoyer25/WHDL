@@ -79,11 +79,12 @@ const r = await job.result;
 r.status;        // 'finished' | 'stopped' | 'failure' | 'error' | 'timeout' | 'aborted'
 r.diagnostics;   // analysis and elaboration messages: { severity, message, file, line, col }
 r.reports;       // reports and assertions during the run, with their time: { time: '12 ns', ... }
-r.waves.data;    // the VCD
+r.waves?.data;   // the VCD (waves is null when the design did not run, or after a timeout or Stop)
 engine.abort();  // a Stop button: the worker is terminated, the next job starts a new one in milliseconds
 ```
 
-Messages in plain words, with a hint on how to fix each one, in English or French:
+Messages in plain words, in English or French: the 44 most common NVC messages come with a hint on how to fix
+them; others keep NVC's text, with `id` and `hint` null.
 
 ```js
 import { explain } from './vendor/whdl/client/src/messages.js';
